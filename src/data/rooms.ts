@@ -30,6 +30,8 @@ export interface RoomDef {
   placement?: "side" | "end";
   exhibit: ExhibitRef;
   photos?: PhotoPiece[];
+  /** How far the chase camera pulls back in this room (1 = normal). Big rooms see more. */
+  cameraZoom?: number;
   /** Floor colour (light) and accent colour (door frame, exhibit boards, map highlight). */
   floor: string;
   accent: string;
@@ -99,6 +101,7 @@ export const rooms: RoomDef[] = [
     subtitle: "Projects",
     placement: "end",
     exhibit: { kind: "projects" },
+    cameraZoom: 1.6,
     floor: "#DADCE3",
     accent: "#FF8A3D",
   },
@@ -109,3 +112,12 @@ export const zones = {
   lobby: { id: "lobby", name: "Lobby", subtitle: "Main Hall · start here", floor: "#F3EBDD", accent: "#FF8A3D" },
   mainHall: { id: "main-hall", name: "Main Hall", subtitle: "Rooms open off both sides", floor: "#F3EBDD", accent: "#3A4060" },
 } as const;
+
+/**
+ * Your photos on framed posters in the Main Hall. Drop the image in public/photos/ and set `src`
+ * (and `aspect`, width / height). Until then the frame shows a "photo coming soon" placeholder.
+ */
+export const hallPhotos: { src?: string; aspect?: number; caption: string }[] = [
+  { caption: "Photo coming soon" },
+  { caption: "Photo coming soon" },
+];

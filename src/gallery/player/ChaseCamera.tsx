@@ -4,6 +4,7 @@ import { Vector3 } from "three";
 import { playerState } from "./playerState";
 import { BOARD, exhibitById } from "../exhibitLayout";
 import { useGalleryStore } from "../store";
+import { rooms } from "@/data/rooms";
 
 // High angled chase: about 55° above and behind the rover, far enough back to see most of a
 // room, and steep enough that walls rarely come between the camera and the rover.
@@ -12,6 +13,9 @@ const HEIGHT = 14;
 const LOOK_AHEAD = 3; // look slightly ahead of the rover so the road in front is visible
 const FOLLOW = 3.5; // higher = snappier position follow
 const TURN_FOLLOW = 2; // how quickly the camera swings around behind a turning rover
+const ZOOM_FOLLOW = 1.2; // how quickly the camera pulls back or in when changing rooms
+
+const zoomFor = (roomId: string) => rooms.find((room) => room.id === roomId)?.cameraZoom ?? 1;
 
 const desired = new Vector3();
 const lookTarget = new Vector3();
@@ -21,6 +25,7 @@ const ChaseCamera = () => {
   const yaw = useRef(playerState.yaw);
   const look = useRef(new Vector3());
   const initialised = useRef(false);
+  const zoom = useRef(1);
 
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 1 / 30);
@@ -30,13 +35,18 @@ const ChaseCamera = () => {
     diff = Math.atan2(Math.sin(diff), Math.cos(diff));
     yaw.current += diff * Math.min(1, TURN_FOLLOW * delta);
 
+    // Some rooms (the Garage) pull the camera back to show more; ease between levels.
+    const targetZoom = zoomFor(useGalleryStore.getState().roomId);
+    zoom.current += (targetZoom - zoom.current) * Math.min(1, ZOOM_FOLLOW * delta);
+    const z = zoom.current;
+
     // Rover faces -Z at yaw 0, so "behind" is +Z rotated by the heading.
     const sin = Math.sin(yaw.current);
     const cos = Math.cos(yaw.current);
     desired.set(
-      playerState.position.x + sin * DISTANCE_BEHIND,
-      playerState.position.y + HEIGHT,
-      playerState.position.z + cos * DISTANCE_BEHIND,
+      playerState.position.x + sin * DISTANCE_BEHIND * z,
+      playerState.position.y + HEIGHT * z,
+      playerState.position.z + cos * DISTANCE_BEHIND * z,
     );
     lookTarget.set(
       playerState.position.x - sin * LOOK_AHEAD,
