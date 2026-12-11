@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { ArrowDown, Sparkles } from "lucide-react";
+import { ArrowDown } from "lucide-react";
+import { profile } from "@/data/portfolio";
 import heroImage from "@/assets/hero-bg.jpg";
 
 const HeroSection = () => {
@@ -22,33 +23,18 @@ const HeroSection = () => {
         backgroundPosition: 'center'
       }}
     >
-      {/* Animated background elements */}
-      {/* <div className="absolute inset-0">
-        <div className="absolute top-20 left-20 w-32 h-32 bg-primary/20 rounded-full blur-xl animate-float" />
-        <div className="absolute top-40 right-32 w-24 h-24 bg-secondary/30 rounded-full blur-lg animate-float" style={{ animationDelay: '1s' }} />
-        <div className="absolute bottom-32 left-32 w-40 h-40 bg-accent/20 rounded-full blur-2xl animate-float" style={{ animationDelay: '2s' }} />
-      </div> */}
-
       <div className="container mx-auto px-6 text-center relative z-10">
         <div className="animate-fade-in">
-          {/* <div className="inline-flex items-center gap-2 bg-card/50 backdrop-blur-sm border border-border/50 rounded-full px-4 py-2 mb-6">
-            <Sparkles size={16} className="text-primary" />
-            <span className="text-sm text-foreground/80">Available for opportunities</span>
-          </div> */}
-          
           <h1 className="text-5xl md:text-7xl font-bold mb-6 leading-tight">
-            Hi, I'm Siddhant
-            {/* <span className="bg-gradient-hero bg-clip-text text-transparent animate-glow-pulse">
-              [Your Name]
-            </span> */}
+            Hi, I'm {profile.shortName}
           </h1>
           
           <p className="text-xl md:text-2xl text-foreground/80 mb-4 max-w-3xl mx-auto">
-            Software Developer & Student at Georgia Tech
+            {profile.tagline}
           </p>
           
           <p className="text-lg text-foreground/60 mb-8 max-w-2xl mx-auto">
-            I have a passion for building and learning new things!
+            {profile.intro}
           </p>
           
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">

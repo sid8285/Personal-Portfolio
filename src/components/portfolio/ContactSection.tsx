@@ -2,10 +2,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Mail, Phone, MapPin, Send, MessageCircle, Coffee, Loader2, CheckCircle, AlertCircle } from "lucide-react";
+import { Mail, Phone, MapPin, Send, MessageCircle, Coffee, Loader2 } from "lucide-react";
 import { useState } from "react";
 import emailjs from '@emailjs/browser';
 import { toast } from "sonner";
+import { profile } from "@/data/portfolio";
 
 // EmailJS Configuration from environment variables
 const EMAILJS_SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID;
@@ -26,16 +27,6 @@ const ContactSection = () => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Debug logging
-    console.log("EmailJS Config Check:", {
-      serviceId: EMAILJS_SERVICE_ID,
-      templateId: EMAILJS_TEMPLATE_ID,
-      publicKey: EMAILJS_PUBLIC_KEY,
-      hasService: !!EMAILJS_SERVICE_ID,
-      hasTemplate: !!EMAILJS_TEMPLATE_ID,
-      hasKey: !!EMAILJS_PUBLIC_KEY
-    });
-
     try {
       // Validate that we have all required config
       if (!EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID || !EMAILJS_PUBLIC_KEY) {
@@ -52,23 +43,19 @@ const ContactSection = () => {
         // Alternative naming convention
         from_name: formData.name,
         from_email: formData.email,
-        to_name: "Siddhant",
+        to_name: profile.shortName,
         // Additional fallbacks
         user_name: formData.name,
         user_email: formData.email,
         reply_to: formData.email,
       };
 
-      console.log("Sending email with params:", templateParams);
-
-      const result = await emailjs.send(
+      await emailjs.send(
         EMAILJS_SERVICE_ID,
         EMAILJS_TEMPLATE_ID,
         templateParams,
         EMAILJS_PUBLIC_KEY
       );
-
-      console.log("EmailJS success:", result);
 
       // Success - clear form and show success message
       setFormData({
@@ -83,15 +70,8 @@ const ContactSection = () => {
       });
 
     } catch (error) {
-      console.error("EmailJS error details:", error);
-      
-      // Log the full error object for debugging
-      if (error && typeof error === 'object') {
-        console.error("Error status:", (error as any).status);
-        console.error("Error text:", (error as any).text);
-        console.error("Full error object:", JSON.stringify(error, null, 2));
-      }
-      
+      console.error("Contact form failed to send:", error);
+
       // More specific error messages
       let errorMessage = "Failed to send message";
       let errorDescription = "Please try again or contact me directly via email.";
@@ -128,24 +108,23 @@ const ContactSection = () => {
     }));
   };
 
-  const contactInfo = [
+  const contactInfo: { icon: typeof Mail; title: string; value: string; href?: string }[] = [
     {
       icon: Mail,
       title: "Email",
-      value: "ssrivastava329@gatech.edu",
-      href: "mailto:ssrivastava329@gatech.edu"
+      value: profile.email,
+      href: `mailto:${profile.email}`
     },
     {
       icon: Phone,
       title: "Phone",
-      value: "+1 (678) 477-8285",
-      href: "tel:+16784778285"
+      value: profile.phone.display,
+      href: profile.phone.href
     },
     {
       icon: MapPin,
       title: "Location",
-      value: "Atlanta, GA",
-      href: "#"
+      value: profile.location
     }
   ];
 
@@ -274,13 +253,14 @@ const ContactSection = () => {
               <div className="space-y-6">
                 {contactInfo.map((info, index) => {
                   const Icon = info.icon;
+                  const Row = info.href ? "a" : "div";
                   return (
                     <Card 
                       key={info.title}
                       className="p-6 bg-gradient-card border-border/50 hover:shadow-glow transition-all duration-300 group animate-fade-in"
                       style={{ animationDelay: `${0.3 + index * 0.1}s` }}
                     >
-                      <a 
+                      <Row
                         href={info.href}
                         className="flex items-center gap-4 group-hover:text-primary transition-colors"
                       >
@@ -293,7 +273,7 @@ const ContactSection = () => {
                             {info.value}
                           </p>
                         </div>
-                      </a>
+                      </Row>
                     </Card>
                   );
                 })}

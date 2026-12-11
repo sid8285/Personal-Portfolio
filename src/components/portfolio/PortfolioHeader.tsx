@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Menu, X, Download, Github, Linkedin, Mail } from "lucide-react";
 import { useState } from "react";
+import { profile } from "@/data/portfolio";
 
 const PortfolioHeader = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -12,12 +13,11 @@ const PortfolioHeader = () => {
     { name: "Contact", href: "#contact" },
   ];
 
-  // Social media and contact links - UPDATE THESE WITH YOUR ACTUAL LINKS
   const socialLinks = {
-    github: "https://github.com/sid8285",
-    linkedin: "https://www.linkedin.com/in/siddhant-srivastava8285",
-    email: "mailto:sid.srivastava@outlook.com",
-    resume: "/resume.pdf" // Make sure to add your resume file to the public folder
+    github: profile.github,
+    linkedin: profile.linkedin,
+    email: `mailto:${profile.email}`,
+    resume: profile.resume
   };
 
   const handleResumeDownload = () => {
@@ -33,36 +33,14 @@ const PortfolioHeader = () => {
         <div className="flex items-center justify-between">
           {/* Logo - Headshot with shake animation */}
           <div className="flex items-center">
-            {/* Temporarily commented out to test HMR performance */}
             <img
-              src="/sidface.JPG"
-              alt="Siddhant Srivastava"
+              src={profile.headshot}
+              alt={profile.name}
               className="w-12 h-12 rounded-full object-cover border-2 border-primary/20 hover:border-primary/40 cursor-pointer transition-all duration-300 hover:animate-shake"
               onError={(e) => {
-                console.error('Failed to load image:', e.currentTarget.src);
-                // Fallback to a placeholder or different image
                 e.currentTarget.src = '/placeholder.svg';
               }}
-              onLoad={() => {
-                console.log('Image loaded successfully');
-              }}
             />
-            
-            {/* Test placeholder */}
-            {/* <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold">
-              SS
-            </div> */}
-            
-            {/* Test with placeholder to see if images work at all */}
-            {/* <img 
-              src="/placeholder.svg" 
-              alt="Test" 
-              className="w-8 h-8 ml-2"
-              style={{display: 'none'}}
-            /> */}
-            {/* <span className="ml-3 text-2xl font-bold bg-gradient-hero bg-clip-text text-transparent">
-              Portfolio
-            </span> */}
           </div>
 
           {/* Desktop Navigation */}

@@ -1,12 +1,11 @@
-import { Github, Linkedin, Mail, Heart } from "lucide-react";
+import { Github, Linkedin, Mail } from "lucide-react";
+import { profile } from "@/data/portfolio";
 
 const Footer = () => {
-  const currentYear = new Date().getFullYear();
-  
   const socialLinks = [
-    { icon: Github, href: "https://github.com/sid8285", label: "GitHub" },
-    { icon: Linkedin, href: "https://www.linkedin.com/in/siddhant-srivastava8285/", label: "LinkedIn" },
-    { icon: Mail, href: "mailto:ssrivastava329@gatech.edu", label: "Email" }
+    { icon: Github, href: profile.github, label: "GitHub" },
+    { icon: Linkedin, href: profile.linkedin, label: "LinkedIn" },
+    { icon: Mail, href: `mailto:${profile.email}`, label: "Email" }
   ];
 
   const quickLinks = [
@@ -23,10 +22,10 @@ const Footer = () => {
           {/* Brand */}
           <div className="animate-fade-in">
             <div className="text-2xl font-bold bg-gradient-hero bg-clip-text text-transparent mb-4">
-              Siddhant Srivastava
+              {profile.name}
             </div>
             <p className="text-foreground/70 mb-4">
-              Developer passionate about learning andbuilding cool software that makes a difference.
+              Developer passionate about learning and building cool software that makes a difference.
             </p>
             <div className="flex gap-4">
               {socialLinks.map((link) => {
@@ -66,30 +65,21 @@ const Footer = () => {
             <h4 className="text-lg font-semibold mb-4 text-foreground">Let's Connect</h4>
             <div className="space-y-2 text-foreground/70">
               <p>Looking to grow 🤖</p>
-              <p>Based in Atlanta, GA</p>
+              <p>Based in {profile.location}</p>
               <p>Open to remote work</p>
             </div>
             <div className="mt-4">
               <a 
-                href="mailto:ssrivastava329@gatech.edu"
+                href={`mailto:${profile.email}`}
                 className="inline-flex items-center gap-2 text-primary hover:text-accent transition-colors"
               >
                 <Mail size={16} />
-                ssrivastava329@gatech.edu
+                {profile.email}
               </a>
             </div>
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        {/* <div className="pt-8 border-t border-border/50 flex flex-col sm:flex-row justify-between items-center gap-4 animate-fade-in" style={{ animationDelay: '0.3s' }}>
-          <p className="text-foreground/60 text-sm">
-            © {currentYear} Your Name. All rights reserved.
-          </p>
-          <p className="text-foreground/60 text-sm flex items-center gap-1">
-            Built with <Heart size={14} className="text-red-500" /> using React & Tailwind CSS
-          </p>
-        </div> */}
       </div>
     </footer>
   );

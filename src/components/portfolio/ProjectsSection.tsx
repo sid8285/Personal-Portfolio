@@ -1,73 +1,12 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, Github, Eye } from "lucide-react";
+import { Github, Eye } from "lucide-react";
+import { profile, projects } from "@/data/portfolio";
 
 const ProjectsSection = () => {
-  const projects = [
-    {
-      title: "Trade Lens",
-      description: "A full-stack web platform for real-time stock analysis and market insights gathered by scraping data from Reddit.",
-      image: "/tradeLens1.png",
-      technologies: ["TypeScript", "Python", "TursoDB", "Google Cloud"],
-      features: ["Weekly updates", "Sentiment analysis", "Clean dashboard", "Mobile friendly"],
-      liveUrl: "#",
-      githubUrl: "https://www.github.com/sid8285/tradelens",
-      featured: true
-    },
-    {
-      title: "BORD",
-      description: "Task management app which utilizes monetary incentives to complete the tasks you set out to do.",
-      image: "/BORD.png",
-      technologies: ["Python", "Qwen3-VL", "Stripe", "AWS", "PostgreSQL"],
-      features: ["Monetary incentives", "Task completion tracking", "Goal setting", "Progress visualization"],
-      liveUrl: "#",
-      githubUrl: "https://github.com/sid8285/BORD",
-      featured: true
-    },
-    {
-      title: "Sid's BlockChain",
-      description: "Using python, I created my very own blockchain from scratch.",
-      image: "/api/placeholder/600/400",
-      technologies: ["Python"],
-      features: ["Location-based forecasts", "Interactive maps", "Weather analytics", "PWA"],
-      liveUrl: "#",
-      githubUrl: "https://www.github.com/sid8285/blockchain_project",
-      featured: false
-    },
-    {
-      title: "Portfolio Website",
-      description: "Custom portfolio website detailing my projects and skills. You are viewing it right now!",
-      image: "/api/placeholder/600/400",
-      technologies: ["TypeScript", "React", "AWS"],
-      features: ["Smooth animations", "Dark mode", "CMS integration", "SEO optimized"],
-      liveUrl: "#",
-      githubUrl: "https://www.github.com/sid8285/Personal-Portfolio",
-      featured: false
-    },
-    {
-      title: "Edge Sync Platform",
-      description: "An edge-to-cloud transaction sync lab with two Go services that record sales locally and upload them to a central cloud when connectivity allows.",
-      image: "/api/placeholder/600/400",
-      technologies: ["Go", "Docker", "Kubernetes"],
-      features: ["Offline-first writes", "Scheduled sync retries", "Idempotent cloud ingest", "Docker Compose + K8s"],
-      liveUrl: "#",
-      githubUrl: "https://github.com/sid8285/edge-sync-service",
-      featured: false
-    },
-    // {
-    //   title: "Analytics Dashboard",
-    //   description: "Comprehensive analytics dashboard with data visualization, custom reports, and export functionality.",
-    //   image: "/api/placeholder/600/400",
-    //   technologies: ["React", "D3.js", "Python", "FastAPI"],
-    //   features: ["Data visualization", "Custom reports", "Export functionality", "Role-based access"],
-    //   liveUrl: "#",
-    //   githubUrl: "#",
-    //   featured: false
-    // }
-  ];
 
-  const featuredProjects = projects.filter(p => p.featured);
+  const featuredProjects = projects.flatMap(p => (p.featured ? [{ ...p, ...p.featured }] : []));
   const otherProjects = projects.filter(p => !p.featured);
 
   return (
@@ -98,12 +37,6 @@ const ProjectsSection = () => {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <div className="absolute bottom-4 left-4 right-4 flex justify-center">
-                      {/* <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10">
-                        <Github size={14} className="mr-1" />
-                        Code
-                      </Button> */}
-                    </div>
                   </div>
                 </div>
                 
@@ -140,7 +73,7 @@ const ProjectsSection = () => {
                   </div>
                   
                   <div className="flex justify-center">
-                    {project.liveUrl && project.liveUrl !== "#" ? (
+                    {project.liveUrl ? (
                       <Button size="sm" variant="outline" className="border-primary/50 text-primary hover:bg-primary/10" asChild>
                         <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
                           <Eye size={14} className="mr-1" />
@@ -178,7 +111,7 @@ const ProjectsSection = () => {
                       {project.title}
                     </h4>
                     <div className="flex justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      {project.liveUrl && project.liveUrl !== "#" ? (
+                      {project.liveUrl ? (
                         <a href={project.liveUrl} className="text-foreground/60 hover:text-primary" target="_blank" rel="noopener noreferrer">
                           <Eye size={16} />
                         </a>
@@ -215,14 +148,14 @@ const ProjectsSection = () => {
             </div>
           </div>
 
-                      <div className="text-center">
-              <Button variant="outline" size="lg" className="border-primary/50 text-primary hover:bg-primary/10" asChild>
-                <a href="https://www.github.com/sid8285" target="_blank" rel="noopener noreferrer">
-                  <Github size={16} className="mr-2" />
-                  View All Projects on GitHub
-                </a>
-              </Button>
-            </div>
+          <div className="text-center">
+            <Button variant="outline" size="lg" className="border-primary/50 text-primary hover:bg-primary/10" asChild>
+              <a href={profile.github} target="_blank" rel="noopener noreferrer">
+                <Github size={16} className="mr-2" />
+                View All Projects on GitHub
+              </a>
+            </Button>
+          </div>
         </div>
       </div>
     </section>

@@ -1,34 +1,10 @@
 import { Card } from "@/components/ui/card";
 import { Code, Users, Layers, Cloudy } from "lucide-react";
+import { quickFacts, skillGroups } from "@/data/portfolio";
 
 const AboutSection = () => {
-  // TEST: Hot reload test - this should update immediately
-  const skills = [
-    {
-      icon: Code,
-      title: "Languages",
-      description: "Full-stack development with modern frameworks and technologies",
-      tech: ["Python", "Go", "Java", "C++"]
-    },
-    {
-      icon: Layers,
-      title: "Frameworks",
-      description: "Modern frameworks and libraries for building robust applications",
-      tech: ["React", "Node.js", "Express", "Spring Boot"]
-    },
-    {
-      icon: Cloudy,
-      title: "Cloud & DevOps",
-      description: "Deployment, infrastructure, and development operations",
-      tech: ["AWS", "Docker", "Google Cloud Platform", "Kubernetes"]
-    },
-    {
-      icon: Users,
-      title: "Collaboration",
-      description: "Team player with excellent communication and project management skills",
-      tech: ["Agile", "Git", "Team Leadership", "Mentoring"]
-    }
-  ];
+  const skillIcons = [Code, Layers, Cloudy, Users];
+  const skills = skillGroups.map((group, i) => ({ ...group, icon: skillIcons[i % skillIcons.length] }));
 
   return (
     <section id="about" className="py-20 bg-gradient-to-br from-background to-muted/20">
@@ -69,22 +45,12 @@ const AboutSection = () => {
               <div className="bg-gradient-card rounded-2xl p-8 shadow-card border border-border/50">
                 <h4 className="text-xl font-bold mb-4 text-primary">Quick Facts</h4>
                 <ul className="space-y-3 text-foreground/80">
-                  <li className="flex items-center">
-                    <span className="w-2 h-2 bg-secondary rounded-full mr-3"></span>
-                    Based in Atlanta, GA
-                  </li>
-                  <li className="flex items-center">
-                    <span className="w-2 h-2 bg-secondary rounded-full mr-3"></span>
-                    B.S.M.S. CS student @ Georgia Institute of Technology
-                  </li>
-                  <li className="flex items-center">
-                    <span className="w-2 h-2 bg-secondary rounded-full mr-3"></span>
-                    Graduating in May 2027
-                  </li>
-                  <li className="flex items-center">
-                    <span className="w-2 h-2 bg-secondary rounded-full mr-3"></span>
-                    2+ years of industry experience
-                  </li>
+                  {quickFacts.map((fact) => (
+                    <li key={fact} className="flex items-center">
+                      <span className="w-2 h-2 bg-secondary rounded-full mr-3"></span>
+                      {fact}
+                    </li>
+                  ))}
                 </ul>
               </div>
             </div>
