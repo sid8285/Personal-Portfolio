@@ -119,6 +119,6 @@ export const zones = {
  * (and `aspect`, width / height). Until then the frame shows a "photo coming soon" placeholder.
  */
 export const hallPhotos: { src?: string; aspect?: number; caption: string }[] = [
-  { caption: "Photo coming soon" },
-  { caption: "Photo coming soon" },
+  { src: "/photos/hall-ski.jpg", aspect: 3 / 4, caption: "On the slopes" },
+  { src: "/photos/hall-cliff.jpg", aspect: 3 / 4, caption: "Out on the coast" },
 ];

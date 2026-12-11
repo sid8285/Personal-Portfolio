@@ -476,15 +476,40 @@ const PhotoImage = ({ src, width }: { src: string; width: number }) => {
   );
 };
 
-const PhotoPoster = ({ photo }: { photo: (typeof hallPhotos)[number] }) => {
+const PhotoPoster = ({ photo }: { photo: (typeof hallPhotos)[number] }) => (
+  <>
+    <LeaningPhoto photo={photo} />
+    <CuboidCollider args={[0.95, 0.8, 0.45]} position={[0, 0.8, 0.45]} />
+  </>
+);
+
+const LeaningPhoto = ({ photo }: { photo: (typeof hallPhotos)[number] }) => {
   const width = PHOTO_HEIGHT * (photo.aspect ?? 0.75);
+  // Leans back against the wall like a big canvas, so the high chase camera sees its face.
+  const lean = 0.38;
+  const half = PHOTO_HEIGHT / 2 + 0.1;
   return (
-    <group position={[0, 1.3, 0]}>
+    <group position={[0, 0.12 + Math.cos(lean) * half, 0.06 + Math.sin(lean) * half]} rotation={[-lean, 0, 0]}>
       <Block size={[width + 0.2, PHOTO_HEIGHT + 0.2, 0.06]} position={[0, 0, 0.03]} color="#C9A227" outline={false} shadow={false} />
       {photo.src ? (
-        <Suspense fallback={null}>
-          <PhotoImage src={photo.src} width={width} />
-        </Suspense>
+        <>
+          <Suspense fallback={null}>
+            <PhotoImage src={photo.src} width={width} />
+          </Suspense>
+          <Picture
+            draw={(ctx, w, h) => {
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillRect(0, 0, w, h);
+              ctx.fillStyle = INK;
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.font = `700 ${h * 0.5}px ${DISPLAY_FONT}`;
+              ctx.fillText(photo.caption, w / 2, h / 2, w * 0.9);
+            }}
+            size={[width * 0.8, 0.22]}
+            position={[0, -PHOTO_HEIGHT / 2 - 0.12, 0.08]}
+          />
+        </>
       ) : (
         <Picture draw={placeholderDraw(photo.caption)} size={[width, PHOTO_HEIGHT]} position={[0, 0, 0.065]} />
       )}
