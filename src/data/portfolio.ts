@@ -17,9 +17,9 @@ export const profile = {
 
 export const quickFacts = [
   "Based in Atlanta, GA",
-  "B.S.M.S. CS student @ Georgia Institute of Technology",
-  "Graduating in May 2027",
-  "2+ years of industry experience",
+  "B.S. CS (Artificial Intelligence), Georgia Tech, May 2026",
+  "M.S. CS (Computing Systems), Georgia Tech, May 2027",
+  "2+ years of industry experience across 4 roles",
 ];
 
 export interface SkillGroup {
@@ -31,23 +31,53 @@ export interface SkillGroup {
 export const skillGroups: SkillGroup[] = [
   {
     title: "Languages",
-    description: "Full-stack development with modern frameworks and technologies",
-    tech: ["Python", "Go", "Java", "C++"],
+    description: "What I write production code, research code and side projects in",
+    tech: ["Python", "Java", "Go", "C", "C++", "SQL", "PySpark", "TypeScript/JavaScript", "HTML/CSS", "Swift"],
   },
   {
-    title: "Frameworks",
-    description: "Modern frameworks and libraries for building robust applications",
-    tech: ["React", "Node.js", "Express", "Spring Boot"],
+    title: "Cloud & Backend",
+    description: "Services, pipelines and infrastructure",
+    tech: ["AWS", "Databricks", "FastAPI", "Spring Boot", "Node.js", "Google Cloud Platform", "Kubernetes", "MySQL"],
   },
   {
-    title: "Cloud & DevOps",
-    description: "Deployment, infrastructure, and development operations",
-    tech: ["AWS", "Docker", "Google Cloud Platform", "Kubernetes"],
+    title: "ML & Computer Vision",
+    description: "Training and evaluating models",
+    tech: ["TensorFlow", "Keras", "OpenCV", "YOLOv3"],
   },
   {
-    title: "Collaboration",
-    description: "Team player with excellent communication and project management skills",
-    tech: ["Agile", "Git", "Team Leadership", "Mentoring"],
+    title: "Frontend",
+    description: "Web and Apple-platform interfaces",
+    tech: ["React.js", "SwiftUI"],
+  },
+];
+
+export interface Education {
+  school: string;
+  degree: string;
+  focus: string;
+  location: string;
+  graduation: string;
+  gpa: string;
+  coursework?: string[];
+}
+
+export const education: Education[] = [
+  {
+    school: "Georgia Institute of Technology",
+    degree: "Master of Science in Computer Science",
+    focus: "Computing Systems",
+    location: "Atlanta, GA",
+    graduation: "May 2027",
+    gpa: "4.0/4.0",
+    coursework: ["Data Structures & Algorithms", "Machine Learning", "System Design"],
+  },
+  {
+    school: "Georgia Institute of Technology",
+    degree: "Bachelor of Science in Computer Science",
+    focus: "Artificial Intelligence",
+    location: "Atlanta, GA",
+    graduation: "May 2026",
+    gpa: "3.6/4.0",
   },
 ];
 
@@ -65,13 +95,13 @@ export const experiences: Experience[] = [
     title: "Software Engineer Intern",
     company: "NCR Voyix",
     location: "Atlanta, GA",
-    period: "May 2026 - Present",
+    period: "May 2026 - August 2026",
     achievements: [
-      "Refactored metrics GraphQL APIs in Go, reducing average query response times by 56% (200ms → 150ms) across production services.",
-      "Designed and implemented an agentic skills framework leveraging GitHub Copilot, GPT, and Claude, enabling dynamic sub-agent creation and task delegation; introduced folder-scoped Markdown context files consolidating monorepo context, reducing token consumption by 45% and deployed to production across the engineering team.",
+      "Designed and implemented an agentic AI skills framework leveraging LLMs (GPT, Claude) and GitHub Copilot, enabling dynamic sub-agent creation and task delegation; introduced folder-scoped Markdown context files consolidating monorepo context, reducing token consumption by 56% and deployed to production.",
+      "Refactored metrics GraphQL APIs in Go (Golang), reducing average query response times by 25% (200ms → 150ms) across production services.",
       "Configured Kubernetes controllers to manage container image lifecycle across distributed store clusters, supporting reliable backend deployments at scale.",
     ],
-    technologies: ["Go", "GraphQL", "Google Cloud Platform", "Kubernetes", "Claude"],
+    technologies: ["Go", "GraphQL", "Kubernetes", "LLMs (GPT, Claude)", "GitHub Copilot"],
   },
   {
     title: "Research Assistant",
@@ -87,15 +117,25 @@ export const experiences: Experience[] = [
   {
     title: "Software Engineer Intern",
     company: "Centene Corporation",
-    location: "St. Louis, MO",
+    location: "Saint Louis, MO",
     period: "May 2025 - December 2025",
     achievements: [
-      "Designed and implemented a scalable large file ingestion pipeline using Spring Boot, AWS S3, Lambda, Step Functions, and DynamoDB to process and route document uploads to FileNet based on file size and business logic.",
-      "Automated end-to-end file processing workflow including SFTP transfer, metadata generation, API integration, and scheduled status polling using AWS EventBridge and Secrets Manager, ensuring document lifecycle management.",
+      "Built and deployed a large-scale file ingestion pipeline using Java, Spring Boot, AWS S3, Step Functions, and DynamoDB, processing multi-GB uploads and routing to FileNet, reducing latency by 35%.",
+      "Automated end-to-end file processing workflow including SFTP transfer, metadata generation, API integration, and scheduled status polling using AWS EventBridge and Secrets Manager to manage full document lifecycle.",
       "Designed and implemented cloud-native API auth framework with Spring Boot, OAuth 2.0/JWT, and Axway Gateway, integrating CyberArk for credential management and Radiant Logic for AD group-to-scope mapping.",
-      "Implemented a CI/CD-ready microservice with automated token issuance/validation and Entra Key integration.",
     ],
-    technologies: ["Java", "Spring Boot", "AWS", "OAuth 2.0", "Kubernetes"],
+    technologies: ["Java", "Spring Boot", "AWS", "DynamoDB", "OAuth 2.0/JWT", "CyberArk"],
+  },
+  {
+    title: "Software Engineer Intern",
+    company: "World Wide Technology",
+    location: "Saint Louis, MO",
+    period: "May 2024 - April 2025",
+    achievements: [
+      "Built automated cleanup utilities in PowerShell on Microsoft Azure to retire M365 applications unused 5+ years, containerizing services with Docker for scalable cloud deployment; scoped data retention, dry-run design, exception handling, and alerting with team leads and senior engineers.",
+      "Wrote integration tests validating cleanup behavior and authored an Ansible playbook to deploy the utility to an Azure Virtual Machine.",
+    ],
+    technologies: ["PowerShell", "Microsoft Azure", "Docker", "Ansible"],
   },
 ];
 
@@ -123,8 +163,8 @@ export const projects: Project[] = [
   },
   {
     title: "BORD",
-    description: "Task management app which utilizes monetary incentives to complete the tasks you set out to do.",
-    technologies: ["Python", "Qwen3-VL", "Stripe", "AWS", "PostgreSQL"],
+    description: "A full-stack commitment-stakes app: put money on your goals, prove you did them with a photo. Uses Stripe authorize-and-capture holds and Qwen3-VL photo verification of task completion, hardened against fraud attack types.",
+    technologies: ["Python", "Qwen3-VL", "Stripe", "FastAPI", "TypeScript"],
     githubUrl: "https://github.com/sid8285/BORD",
     featured: {
       image: "/BORD.png",

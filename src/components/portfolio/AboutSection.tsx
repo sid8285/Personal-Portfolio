@@ -1,9 +1,9 @@
 import { Card } from "@/components/ui/card";
-import { Code, Users, Layers, Cloudy } from "lucide-react";
+import { Brain, Cloudy, Code, Monitor } from "lucide-react";
 import { quickFacts, skillGroups } from "@/data/portfolio";
 
 const AboutSection = () => {
-  const skillIcons = [Code, Layers, Cloudy, Users];
+  const skillIcons = [Code, Cloudy, Brain, Monitor];
   const skills = skillGroups.map((group, i) => ({ ...group, icon: skillIcons[i % skillIcons.length] }));
 
   return (

@@ -1,22 +1,35 @@
 import { create } from "zustand";
 import { zones } from "@/data/rooms";
 
-// Game state that the HUD renders. Changes rarely (room changes, map toggles), unlike
+// Game state that the HUD renders. Changes rarely (room changes, prompts, panels), unlike
 // playerState, which changes every frame and lives outside React.
 interface GalleryState {
   roomId: string;
   /** Room ids the rover has entered, in the order first visited. */
   visited: string[];
   mapOpen: boolean;
+  /** The exhibit the rover is parked in front of, if any. */
+  nearExhibit: string | null;
+  /** The exhibit whose detail panel is open; driving pauses while it is. */
+  openExhibit: string | null;
+  /** The room Tab's auto-drive is heading to. */
+  autopilotRoom: string | null;
   enterRoom: (id: string) => void;
   toggleMap: () => void;
   closeMap: () => void;
+  setNearExhibit: (id: string | null) => void;
+  openPanel: (id: string) => void;
+  closePanel: () => void;
+  setAutopilotRoom: (id: string | null) => void;
 }
 
 export const useGalleryStore = create<GalleryState>((set) => ({
   roomId: zones.lobby.id,
   visited: [],
   mapOpen: false,
+  nearExhibit: null,
+  openExhibit: null,
+  autopilotRoom: null,
   enterRoom: (id) =>
     set((state) => ({
       roomId: id,
@@ -24,4 +37,8 @@ export const useGalleryStore = create<GalleryState>((set) => ({
     })),
   toggleMap: () => set((state) => ({ mapOpen: !state.mapOpen })),
   closeMap: () => set({ mapOpen: false }),
+  setNearExhibit: (id) => set({ nearExhibit: id }),
+  openPanel: (id) => set({ openExhibit: id, mapOpen: false }),
+  closePanel: () => set({ openExhibit: null }),
+  setAutopilotRoom: (id) => set({ autopilotRoom: id }),
 }));

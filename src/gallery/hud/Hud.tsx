@@ -3,6 +3,10 @@ import { rooms, zones } from "@/data/rooms";
 import { bounds, placedRooms } from "../layout";
 import { useGalleryStore } from "../store";
 import MapView from "./MapView";
+import ExhibitPanel from "./ExhibitPanel";
+import { exhibitById } from "../exhibitLayout";
+import { autopilotRoomName, startAutopilot, stopAutopilot } from "../player/autopilot";
+import { playerState } from "../player/playerState";
 import { HUD_FONT_SIZE } from "./scale";
 
 // Everything drawn over the 3D view. Real DOM, so it's readable by screen readers.
@@ -39,14 +43,39 @@ const Hud = () => {
   const roomId = useGalleryStore((state) => state.roomId);
   const visited = useGalleryStore((state) => state.visited);
   const mapOpen = useGalleryStore((state) => state.mapOpen);
+  const near = exhibitById(useGalleryStore((state) => state.nearExhibit));
+  const open = exhibitById(useGalleryStore((state) => state.openExhibit));
+  const autopilotRoom = useGalleryStore((state) => state.autopilotRoom);
   const visitedRooms = visited.filter((id) => rooms.some((room) => room.id === id));
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      const store = useGalleryStore.getState();
+      // Tab would otherwise move keyboard focus around the page.
+      if (event.code === "Tab" && !store.openExhibit) event.preventDefault();
       if (event.repeat) return;
-      const { toggleMap, closeMap } = useGalleryStore.getState();
-      if (event.code === "KeyM") toggleMap();
-      if (event.code === "Escape") closeMap();
+      switch (event.code) {
+        case "KeyM":
+          store.toggleMap();
+          break;
+        case "KeyE":
+          if (store.openExhibit) store.closePanel();
+          else if (store.nearExhibit) {
+            stopAutopilot();
+            store.openPanel(store.nearExhibit);
+          }
+          break;
+        case "Tab":
+          if (!store.openExhibit) {
+            store.closeMap();
+            startAutopilot({ x: playerState.position.x, z: playerState.position.z });
+          }
+          break;
+        case "Escape":
+          if (store.openExhibit) store.closePanel();
+          else store.closeMap();
+          break;
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -56,8 +85,9 @@ const Hud = () => {
     <div className="pointer-events-none absolute inset-0" style={{ fontSize: HUD_FONT_SIZE }}>
       <RoomCard roomId={roomId} visitedCount={visitedRooms.length} />
 
-      {/* Minimap. */}
+      {/* Minimap (hidden while a panel covers that side of the screen). */}
       <button
+        hidden={open !== null}
         type="button"
         onClick={() => useGalleryStore.getState().toggleMap()}
         className="pointer-events-auto absolute right-[1.4em] top-[1.4em] h-[12em] w-[12em] overflow-hidden rounded-[1em] border-2 border-arcade-ink bg-arcade-slate shadow-[0_0.25em_0_#1B1F33]"
@@ -95,9 +125,41 @@ const Hud = () => {
         </div>
       )}
 
+      {/* Prompts: what E does here, or where auto-drive is heading. */}
+      {!open && (autopilotRoom || near) && (
+        <div className="absolute bottom-[5.2em] left-1/2 -translate-x-1/2 animate-in fade-in slide-in-from-bottom-2 duration-200">
+          {autopilotRoom ? (
+            <div className="rounded-[0.9em] border-2 border-arcade-ink bg-arcade-ink px-[1.1em] py-[0.6em] font-arcade text-[0.95em] text-white shadow-[0_0.25em_0_#000]">
+              Auto-driving to <b className="text-arcade-peach">{autopilotRoomName(autopilotRoom)}</b>
+              <span className="text-white/70"> · any drive key takes over</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-[0.7em] rounded-[0.9em] border-2 border-arcade-ink bg-white px-[1.1em] py-[0.6em] font-arcade shadow-[0_0.25em_0_#1B1F33]">
+              <kbd
+                className="rounded-[0.4em] border-2 border-arcade-ink px-[0.5em] font-display text-[1.1em] font-bold text-white"
+                style={{ background: near.accent }}
+              >
+                E
+              </kbd>
+              <span className="text-[1em] text-arcade-ink">
+                View <b>{near.title}</b>
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {open && <ExhibitPanel exhibit={open} onClose={() => useGalleryStore.getState().closePanel()} />}
+
       <div className="absolute bottom-[1.6em] left-[1.8em] flex gap-[1.2em] rounded-[0.75em] border-2 border-arcade-ink bg-white/90 px-[1em] py-[0.6em] font-arcade text-[0.85em] text-arcade-ink">
         <span>
           <b>WASD / arrows</b> drive
+        </span>
+        <span>
+          <b>E</b> view
+        </span>
+        <span>
+          <b>Tab</b> next room
         </span>
         <span>
           <b>M</b> map

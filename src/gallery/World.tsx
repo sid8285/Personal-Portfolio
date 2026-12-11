@@ -8,6 +8,7 @@ import Rover, { GRAVITY } from "./player/Rover";
 import ChaseCamera from "./player/ChaseCamera";
 import FollowLight from "./FollowLight";
 import Building from "./rooms/Building";
+import Exhibits from "./exhibits/Exhibits";
 import RoomTracker from "./rooms/RoomTracker";
 import Hud from "./hud/Hud";
 
@@ -24,6 +25,7 @@ const World = () => (
         <Suspense fallback={null}>
           <Physics gravity={[0, -GRAVITY, 0]}>
             <Building />
+            <Exhibits />
             <Rover position={START_POSITION} />
           </Physics>
         </Suspense>

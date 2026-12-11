@@ -2,6 +2,8 @@ import { useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 import { playerState } from "./playerState";
+import { BOARD, exhibitById } from "../exhibitLayout";
+import { useGalleryStore } from "../store";
 
 // High angled chase: about 55° above and behind the rover, far enough back to see most of a
 // room, and steep enough that walls rarely come between the camera and the rover.
@@ -41,6 +43,22 @@ const ChaseCamera = () => {
       playerState.position.y + 0.6,
       playerState.position.z - cos * LOOK_AHEAD,
     );
+
+    // With an exhibit's panel open, swoop round to look at its board instead.
+    const open = exhibitById(useGalleryStore.getState().openExhibit);
+    if (open) {
+      const { x, z, facing } = open.placement;
+      desired.set(x + facing[0] * 6.5, 5.5, z + facing[1] * 6.5);
+      lookTarget.set(x + facing[0] * 0.6, BOARD.lift + BOARD.height / 2, z + facing[1] * 0.6);
+      // Shift the view so the board sits left of the detail panel on the right.
+      const right = [facing[1], -facing[0]];
+      desired.x += right[0] * 2.2;
+      desired.z += right[1] * 2.2;
+      lookTarget.x += right[0] * 2.2;
+      lookTarget.z += right[1] * 2.2;
+      // Come back to the rover's heading smoothly afterwards.
+      yaw.current = playerState.yaw;
+    }
 
     if (!initialised.current) {
       camera.position.copy(desired);

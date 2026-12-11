@@ -29,10 +29,11 @@ exhibit panel with a personal photo, phone view).
 | Room | Exhibit | Theme and props |
 | --- | --- | --- |
 | Lobby (in Main Hall) | Intro | Your portrait, "Hi, I'm Siddhant", a controls sign. Rover starts here. |
-| Graduation Hall | Education (Georgia Tech B.S./M.S. CS) | Grad-gown photo, diploma frame, class banners. **New: needs an education entry in the data file.** |
+| Graduation Hall | Education (Georgia Tech B.S./M.S. CS) | Grad-gown photo (added), diploma frame, class banners. Education is in the data file. |
 | Vision Lab | GT Research Assistant | Lab benches, camera rigs, model-training screens, fairness audit board. |
 | Checkout Floor | NCR Voyix | Checkout lanes, POS screens, store shelves, a cluster rack. |
 | Document Vault | Centene | Conveyor carrying files into a cloud vault, filing cabinets, keycard door. |
+| Cleanup Depot | World Wide Technology | Recycling bins for retired apps, an Azure cloud, a sweeping bot, dry-run checklists. |
 | The Garage | All projects | One big room with three roll-up doors and a themed bay per project: **Trading Bay** (Trade Lens: ticker boards, sentiment charts), **Arcade Bay** (BORD: task board, coin machines, goal bell), **Block Yard** (Blockchain: tower of chained blocks), **Server Corner** (Edge Sync: two servers trading packets), **Workbench** (this portfolio: tools, sketches, a rover on a lift). |
 | Workshop | Skills | One tool wall per skill group. |
 | Mailroom | Contact | Mail slots, contact-form desk, LinkedIn/GitHub postboxes. |

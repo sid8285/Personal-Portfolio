@@ -11,6 +11,8 @@ import {
 import { Euler, Group, Quaternion, Vector3 } from "three";
 import { Control } from "../controls";
 import { playerState } from "./playerState";
+import { autopilotInput, stopAutopilot } from "./autopilot";
+import { useGalleryStore } from "../store";
 import {
   createBackTexture,
   createFrontTexture,
@@ -159,27 +161,42 @@ const Rover = ({ position = [0, 0, 0] }: RoverProps) => {
     if (!controller || !chassis) return;
     const dt = physicsWorld.timestep;
 
-    const keys = getKeys();
-    const throttle = (keys.forward ? 1 : 0) - (keys.back ? 1 : 0);
-    const steerInput = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
-
     const r = chassis.rotation();
     rotation.set(r.x, r.y, r.z, r.w);
     forward.set(0, 0, -1).applyQuaternion(rotation);
     const v = chassis.linvel();
     const speed = v.x * forward.x + v.y * forward.y + v.z * forward.z; // + forward, - reverse
 
+    // Inputs in [-1, 1]. Keys win over auto-drive: touching any drive key takes back control.
+    const keys = getKeys();
+    let throttle = (keys.forward ? 1 : 0) - (keys.back ? 1 : 0);
+    let steerInput = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+    if (throttle !== 0 || steerInput !== 0) stopAutopilot();
+    const t = chassis.translation();
+    const pilot = autopilotInput(dt, { x: t.x, z: t.z }, euler.setFromQuaternion(rotation).y, speed);
+    if (pilot) {
+      throttle = Math.max(-1, Math.min(1, (pilot.targetSpeed - speed) * 0.8));
+      steerInput = pilot.steer;
+    }
+    const parked = useGalleryStore.getState().openExhibit !== null;
+    if (parked) {
+      throttle = 0;
+      steerInput = 0;
+    }
+    if (Math.abs(throttle) < 0.05) throttle = 0;
+
     // Throttle against the direction of travel brakes first, then drives the other way.
     const opposing = throttle !== 0 && Math.sign(throttle) !== Math.sign(speed) && Math.abs(speed) > 0.5;
+    const amount = Math.abs(throttle);
     let engine = 0;
-    let brake = COAST_BRAKE;
+    let brake = parked ? BRAKE : COAST_BRAKE;
     if (opposing) {
-      brake = BRAKE;
+      brake = BRAKE * Math.min(1, amount * 1.5);
     } else if (throttle > 0) {
-      engine = ENGINE_FORCE * Math.max(0, 1 - speed / MAX_SPEED);
+      engine = ENGINE_FORCE * amount * Math.max(0, 1 - speed / MAX_SPEED);
       brake = 0;
     } else if (throttle < 0) {
-      engine = -REVERSE_FORCE * Math.max(0, 1 - -speed / MAX_REVERSE);
+      engine = -REVERSE_FORCE * amount * Math.max(0, 1 - -speed / MAX_REVERSE);
       brake = 0;
     }
 
