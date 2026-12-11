@@ -1,12 +1,13 @@
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useMemo, type ReactNode } from "react";
 import { useTexture } from "@react-three/drei";
 import { CuboidCollider } from "@react-three/rapier";
-import { SRGBColorSpace } from "three";
+import { RepeatWrapping, SRGBColorSpace } from "three";
 import { hallPhotos } from "@/data/rooms";
 import { hallRect, lobbyRect, placedRooms } from "../layout";
-import { BODY_FONT, DISPLAY_FONT, INK, type Draw } from "./canvas";
+import { BODY_FONT, createCanvasTexture, DISPLAY_FONT, INK, type Draw } from "./canvas";
 import { Ball, Block, Cone, Cylinder, Picture, Poster, Props, type V3 } from "./parts";
 import { Bench, Plant } from "./common";
+import { HeroFigure } from "./figures";
 
 // The Main Hall's set dressing: hobby corners, photo posters, benches and plants.
 //
@@ -493,6 +494,98 @@ const PhotoPoster = ({ photo }: { photo: (typeof hallPhotos)[number] }) => {
 
 // ---------------------------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------------------------
+// Carpet runner down the middle of the hall: a repeating tile of diamonds, chevrons and stars.
+// ---------------------------------------------------------------------------------------------
+
+const CARPET = { width: 3.4, tile: 3.4 };
+
+const carpetTile: Draw = (ctx, w, h) => {
+  ctx.fillStyle = "#2E2350";
+  ctx.fillRect(0, 0, w, h);
+  // Gold borders along both edges.
+  ctx.fillStyle = "#E3B23C";
+  ctx.fillRect(0, 0, w * 0.06, h);
+  ctx.fillRect(w * 0.94, 0, w * 0.06, h);
+  ctx.fillStyle = "#FF8A3D";
+  ctx.fillRect(w * 0.08, 0, w * 0.015, h);
+  ctx.fillRect(w * 0.905, 0, w * 0.015, h);
+  // Chevron bands at the tile's ends (they meet to form diamonds between tiles).
+  ctx.fillStyle = "#7FF3D4";
+  [0, h].forEach((y) => {
+    ctx.beginPath();
+    ctx.moveTo(w * 0.15, y);
+    ctx.lineTo(w * 0.5, y + (y ? -1 : 1) * h * 0.14);
+    ctx.lineTo(w * 0.85, y);
+    ctx.lineTo(w * 0.85, y + (y ? -1 : 1) * h * 0.05);
+    ctx.lineTo(w * 0.5, y + (y ? -1 : 1) * h * 0.19);
+    ctx.lineTo(w * 0.15, y + (y ? -1 : 1) * h * 0.05);
+    ctx.closePath();
+    ctx.fill();
+  });
+  // Big centre diamond with a star.
+  const cx = w / 2;
+  const cy = h / 2;
+  ctx.fillStyle = "#D9577A";
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h * 0.26);
+  ctx.lineTo(cx + w * 0.3, cy);
+  ctx.lineTo(cx, cy + h * 0.26);
+  ctx.lineTo(cx - w * 0.3, cy);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#2E2350";
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h * 0.18);
+  ctx.lineTo(cx + w * 0.2, cy);
+  ctx.lineTo(cx, cy + h * 0.18);
+  ctx.lineTo(cx - w * 0.2, cy);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#E3B23C";
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    const r = i % 2 === 0 ? w * 0.11 : w * 0.045;
+    ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+  }
+  ctx.fill();
+  // Small dots in the corners.
+  ctx.fillStyle = "#7FF3D4";
+  [
+    [0.25, 0.3],
+    [0.75, 0.3],
+    [0.25, 0.7],
+    [0.75, 0.7],
+  ].forEach(([x, y]) => {
+    ctx.beginPath();
+    ctx.arc(w * x, h * y, w * 0.025, 0, Math.PI * 2);
+    ctx.fill();
+  });
+};
+
+const Carpet = () => {
+  const start = lobbyRect.maxZ - 7.2; // just past the start pad
+  const end = hallRect.minZ + 0.6;
+  const length = start - end;
+  const texture = useMemo(() => {
+    const t = createCanvasTexture(256, 256, carpetTile);
+    t.wrapS = RepeatWrapping;
+    t.wrapT = RepeatWrapping;
+    t.repeat.set(1, length / CARPET.tile);
+    t.anisotropy = 8;
+    return t;
+  }, [length]);
+  return (
+    <mesh position={[0, 0.008, (start + end) / 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <planeGeometry args={[CARPET.width, length]} />
+      <meshStandardMaterial map={texture} roughness={1} />
+    </mesh>
+  );
+};
+
+// ---------------------------------------------------------------------------------------------
+
 /** Centre of the wall stretch between two rows of side rooms. */
 const between = (rowAbove: number) => -(rowAbove + 1) * 16;
 
@@ -506,6 +599,7 @@ const HallDecor = () => {
 
   return (
     <>
+      <Carpet />
       <Station side="west" z={lobbyZ}>
         <Golf />
       </Station>
@@ -526,7 +620,7 @@ const HallDecor = () => {
         </Station>
       ))}
       <Station side="west" z={between(2)}>
-        <Bench position={[0, 0, 0.45]} length={2.4} />
+        <HeroFigure position={[0, 0, 0.85]} />
         <Plant position={[-2.3, 0, 0.5]} />
         <Plant position={[2.3, 0, 0.5]} />
       </Station>

@@ -52,6 +52,7 @@ export const rooms: RoomDef[] = [
     name: "Checkout Floor",
     subtitle: "Software Engineer Intern · NCR Voyix",
     exhibit: { kind: "experience", company: "NCR Voyix" },
+    photos: [{ src: "/photos/ncr-expo.jpg", caption: "NCR Voyix intern expo · Edge Agent", aspect: 4 / 3 }],
     floor: "#DCEFCF",
     accent: "#4C9F45",
   },

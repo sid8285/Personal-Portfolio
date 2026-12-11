@@ -6,6 +6,32 @@ import { placedRooms, type PlacedRoom } from "../layout";
 import { BODY_FONT, DISPLAY_FONT, INK, roundRect, signDraw, type Draw } from "./canvas";
 import { Ball, Block, Cone, Cylinder, Picture, Poster, Props, roomFrame, type V3 } from "./parts";
 import { Bench, Cloud, Crate, Plant, ServerRack } from "./common";
+import { AgentBot, MailCarrier, YellowJacketStatue } from "./figures";
+
+/** A flat floor decal (rug, paint, scattered paper). No collision. */
+const Decal = ({ draw, size, position, rotation = 0, pixels = 64 }: { draw: Draw; size: [number, number]; position: [number, number]; rotation?: number; pixels?: number }) => (
+  <Picture draw={draw} size={size} position={[position[0], 0.011, position[1]]} rotation={[-Math.PI / 2, 0, rotation]} pixels={pixels} />
+);
+
+/** A post-and-rope barrier between two points on the floor. */
+const Stanchions = ({ from, to, rope = "#D94A3D" }: { from: [number, number]; to: [number, number]; rope?: string }) => {
+  const dx = to[0] - from[0];
+  const dz = to[1] - from[1];
+  const length = Math.hypot(dx, dz);
+  const angle = Math.atan2(-dz, dx);
+  return (
+    <>
+      {[from, to].map(([x, z]) => (
+        <group key={`${x}${z}`}>
+          <Cylinder radius={0.18} height={0.06} position={[x, 0.03, z]} color="#C9A227" outline={false} />
+          <Cylinder radius={0.04} height={0.95} position={[x, 0.5, z]} color="#C9A227" solid />
+          <Ball radius={0.07} position={[x, 1.0, z]} color="#C9A227" outline={false} />
+        </group>
+      ))}
+      <Cylinder radius={0.035} height={length} position={[(from[0] + to[0]) / 2, 0.82, (from[1] + to[1]) / 2]} rotation={[0, angle, Math.PI / 2]} color={rope} outline={false} />
+    </>
+  );
+};
 
 // Set dressing for each room, keyed by room id. Each theme is laid out in its room's local frame
 // (see roomFrame): the doorway is at +z, the back wall (with the exhibit) at -z. Every theme keeps
@@ -140,7 +166,53 @@ const GraduationHall = () => {
         )),
       )}
       <Cylinder radius={0.12} radiusTop={0.2} height={0.3} position={[7.3, 1.75, -4.25]} color={GT_GOLD} />
-      <Plant position={[-7, 0, 1.2]} />
+      <Plant position={[-7, 0, 2.8]} />
+
+      <YellowJacketStatue position={[-5.2, 0, 1.4]} rotation={0.9} />
+      <Decal
+        draw={(ctx, w, h) => {
+          ctx.fillStyle = GT_NAVY;
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = GT_GOLD;
+          ctx.lineWidth = 8;
+          ctx.strokeRect(10, 10, w - 20, h - 20);
+          ctx.fillStyle = GT_GOLD;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = `800 ${h * 0.24}px ${DISPLAY_FONT}`;
+          ctx.fillText("CLASS OF '26 · '27", w / 2, h / 2, w * 0.85);
+        }}
+        size={[4.6, 1.6]}
+        position={[0, 1.4]}
+      />
+      {/* Balloon bunch by the chairs. */}
+      <group position={[7, 0, 1.6]}>
+        {[
+          [0, 2.2, 0, GT_GOLD],
+          [0.3, 2.45, 0.1, GT_NAVY],
+          [-0.25, 2.5, -0.1, "#FFFFFF"],
+          [0.1, 2.75, -0.15, GT_GOLD],
+        ].map(([x, y, z, c]) => (
+          <group key={`${x}${y}`}>
+            <Ball radius={0.22} scale={[1, 1.2, 1]} position={[x as number, y as number, z as number]} color={c as string} detail={2} />
+            <Cylinder radius={0.005} height={(y as number) - 0.3} position={[(x as number) / 2, ((y as number) - 0.2) / 2, (z as number) / 2]} color={INK} outline={false} />
+          </group>
+        ))}
+        <Block size={[0.3, 0.2, 0.3]} position={[0, 0.1, 0]} color={GT_NAVY} solid />
+      </group>
+      {/* Bookshelf of textbooks on the left wall. */}
+      <Block size={[0.5, 1.7, 2.2]} position={[-7.45, 0.85, -0.75]} color="#8A5A2B" solid />
+      {[0.4, 0.95, 1.5].map((y, row) =>
+        Array.from({ length: 9 }, (_, i) => (
+          <Block
+            key={`${y}${i}`}
+            size={[0.3, 0.38 + ((i * 5 + row) % 3) * 0.04, 0.16]}
+            position={[-7.15, y + 0.15, -1.63 + i * 0.22]}
+            color={[GT_GOLD, GT_NAVY, "#E85D4A", "#FFFFFF", "#22A58D"][(i + row) % 5]}
+            outline={false}
+          />
+        )),
+      )}
     </>
   );
 };
@@ -208,9 +280,60 @@ const CheckoutFloor = () => (
     <OnWall wall="right" at={0.2} y={1.6}>
       <Poster draw={signDraw("Aisle 4", { bg: "#4C9F45", fg: "#FFFFFF", subtitle: "Go · GraphQL · Kubernetes" })} size={[2.2, 0.8]} position={[0, 0, 0]} />
     </OnWall>
-    <OnWall wall="back" at={-5.4} y={1.6}>
+    <OnWall wall="left" at={4.8} y={2.0}>
       <Picture draw={signDraw("SELF CHECKOUT", { bg: "#1B1F33", fg: "#7CF29C" })} size={[2.6, 0.5]} position={[0, 0, 0.02]} glow />
     </OnWall>
+
+    {/* The Edge Agent itself, plus its pipeline painted on the floor. */}
+    <AgentBot position={[4.4, 0, 0.6]} rotation={-0.7} />
+    <Decal
+      draw={(ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "#E9F6E0";
+        ctx.fillRect(0, 0, w, h);
+        const steps = ["ISSUE", "PLAN", "CODE", "TEST", "PR"];
+        steps.forEach((step, i) => {
+          const x = w * (0.02 + i * 0.2);
+          ctx.fillStyle = i === 4 ? "#F2C230" : "#4C9F45";
+          roundRect(ctx, x, h * 0.18, w * 0.15, h * 0.64, 12);
+          ctx.fill();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = `800 ${h * 0.26}px ${DISPLAY_FONT}`;
+          ctx.fillText(step, x + w * 0.075, h * 0.5, w * 0.14);
+          if (i < 4) {
+            ctx.fillStyle = "#4C9F45";
+            ctx.beginPath();
+            ctx.moveTo(x + w * 0.16, h * 0.38);
+            ctx.lineTo(x + w * 0.19, h * 0.5);
+            ctx.lineTo(x + w * 0.16, h * 0.62);
+            ctx.fill();
+          }
+        });
+      }}
+      size={[5.2, 0.9]}
+      position={[0, 2.6]}
+      pixels={96}
+    />
+    {/* Shopping carts and a basket stack. */}
+    {[
+      [-3.9, 1.2, 0.3],
+      [-4.4, -1.6, -0.4],
+    ].map(([x, z, r]) => (
+      <group key={x} position={[x, 0, z]} rotation={[0, r, 0]}>
+        <Block size={[0.6, 0.5, 0.9]} position={[0, 0.65, 0]} color="#C8CCD6" solid />
+        <Block size={[0.5, 0.05, 0.8]} position={[0, 0.41, 0]} color="#9AA3B5" outline={false} />
+        <Cylinder radius={0.025} height={0.6} position={[0, 0.95, 0.5]} rotation={[0, 0, Math.PI / 2]} color="#4C9F45" outline={false} />
+        {[-1, 1].map((sx) =>
+          [-1, 1].map((sz) => <Ball key={`${sx}${sz}`} radius={0.07} position={[sx * 0.25, 0.07, sz * 0.38]} color={INK} outline={false} />),
+        )}
+        <Block size={[0.2, 0.2, 0.2]} position={[0.1, 0.95, -0.1]} color={PRODUCT_COLOURS[0]} outline={false} />
+      </group>
+    ))}
+    {[0, 1, 2, 3].map((i) => (
+      <Block key={i} size={[0.5, 0.22, 0.4]} position={[-6.6 - 0.04 * i, 0.11 + i * 0.16, 2.2]} color="#E85D4A" />
+    ))}
   </>
 );
 
@@ -313,6 +436,71 @@ const VisionLab = () => (
     </OnWall>
     <Plant position={[6.9, 0, -6.8]} />
     <Plant position={[-6.9, 0, 1.4]} size={0.8} />
+
+    {/* Cardboard stand-in being "detected" by the tripod camera. */}
+    <group position={[5.0, 0, 1.2]} rotation={[0, -0.5, 0]}>
+      <Block size={[0.7, 0.04, 0.4]} position={[0, 0.02, 0]} color="#B98552" />
+      <Ball radius={0.2} position={[0, 1.45, 0]} color="#C99B62" />
+      <Block size={[0.55, 0.8, 0.06]} position={[0, 0.95, 0]} color="#C99B62" solid />
+      <Block size={[0.12, 0.5, 0.06]} position={[-0.15, 0.3, 0]} color="#C99B62" />
+      <Block size={[0.12, 0.5, 0.06]} position={[0.15, 0.3, 0]} color="#C99B62" />
+      {/* Bounding box */}
+      {[
+        [0, 1.82, 0.9, 0.04],
+        [0, 0.08, 0.9, 0.04],
+        [-0.45, 0.95, 0.04, 1.78],
+        [0.45, 0.95, 0.04, 1.78],
+      ].map(([x, y, w, h], i) => (
+        <Block key={i} size={[w, h, 0.02]} position={[x, y, 0.06]} color="#7FF3D4" glow outline={false} shadow={false} />
+      ))}
+      <Picture draw={signDraw("person 0.97", { bg: "#7FF3D4", fg: INK })} size={[0.8, 0.18]} position={[0, 1.95, 0.07]} glow />
+    </group>
+    {/* Robot arm on a pedestal. */}
+    <group position={[-5.4, 0, 1.6]}>
+      <Cylinder radius={0.35} height={0.8} position={[0, 0.4, 0]} color="#F2F4F7" solid />
+      <Cylinder radius={0.18} height={0.2} position={[0, 0.9, 0]} color="#22A58D" />
+      <Block size={[0.14, 0.8, 0.14]} position={[0.15, 1.3, 0]} rotation={[0, 0, -0.4]} color="#F2C230" />
+      <Block size={[0.12, 0.6, 0.12]} position={[0.55, 1.7, 0]} rotation={[0, 0, -1.4]} color="#F2C230" />
+      <Ball radius={0.09} position={[0.3, 1.66, 0]} color="#2B2F3F" />
+      <Block size={[0.08, 0.2, 0.2]} position={[0.85, 1.62, 0]} color="#2B2F3F" />
+    </group>
+    {/* Rolling whiteboard with network sketches. */}
+    <group position={[3.6, 0, -2.0]} rotation={[0, -0.4, 0]}>
+      <Block size={[1.8, 1.1, 0.06]} position={[0, 1.4, 0]} color="#FFFFFF" />
+      <Picture
+        draw={(ctx, w, h) => {
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, w, h);
+          const layers = [3, 4, 4, 2];
+          const pts = layers.map((n, li) => Array.from({ length: n }, (_, i) => [w * (0.15 + li * 0.23), h * ((i + 1) / (n + 1))]));
+          ctx.strokeStyle = "rgba(61,123,217,0.5)";
+          ctx.lineWidth = 2;
+          pts.slice(0, -1).forEach((layer, li) =>
+            layer.forEach(([x1, y1]) =>
+              pts[li + 1].forEach(([x2, y2]) => {
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+              }),
+            ),
+          );
+          pts.flat().forEach(([x, y]) => {
+            ctx.fillStyle = "#22A58D";
+            ctx.beginPath();
+            ctx.arc(x, y, 10, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }}
+        size={[1.7, 1.0]}
+        position={[0, 1.4, 0.035]}
+      />
+      {[-0.8, 0.8].map((x) => (
+        <Block key={x} size={[0.06, 1.0, 0.06]} position={[x, 0.5, 0]} color="#9AA3B5" outline={false} />
+      ))}
+      <Block size={[1.8, 0.06, 0.5]} position={[0, 0.06, 0]} color="#9AA3B5" outline={false} />
+      <CuboidCollider args={[0.95, 1.0, 0.25]} position={[0, 1.0, 0]} />
+    </group>
   </>
 );
 
@@ -363,6 +551,50 @@ const DocumentVault = () => (
     <OnWall wall="right" at={0} y={1.6}>
       <Poster draw={signDraw("FileNet", { bg: "#3D7BD9", fg: "#FFFFFF", subtitle: "multi-GB uploads · 35% faster" })} size={[2.2, 0.8]} position={[0, 0, 0]} />
     </OnWall>
+
+    {/* Velvet ropes in front of the vault door, and paper towers waiting to upload. */}
+    <Stanchions from={[-5.6, -4.3]} to={[-5.6, -0.7]} />
+    {[
+      [-4.4, 1.4, 6],
+      [-4.0, 2.2, 9],
+      [-4.8, 2.4, 4],
+    ].map(([x, z, n]) => (
+      <group key={`${x}${z}`}>
+        {Array.from({ length: n }, (_, i) => (
+          <Block key={i} size={[0.42, 0.08, 0.32]} position={[x, 0.04 + i * 0.085, z]} rotation={[0, (i * 0.37) % 0.4, 0]} color={i % 3 ? "#FFFFFF" : "#F6E6BF"} outline={false} />
+        ))}
+      </group>
+    ))}
+    <CuboidCollider args={[0.65, 0.4, 0.75]} position={[-4.4, 0.4, 1.95]} />
+    {/* Hand truck with a box of records. */}
+    <group position={[4.2, 0, 1.2]} rotation={[0, -0.6, 0]}>
+      <Block size={[0.06, 1.3, 0.06]} position={[-0.25, 0.7, -0.15]} rotation={[-0.25, 0, 0]} color="#D94A3D" outline={false} />
+      <Block size={[0.06, 1.3, 0.06]} position={[0.25, 0.7, -0.15]} rotation={[-0.25, 0, 0]} color="#D94A3D" outline={false} />
+      <Block size={[0.6, 0.04, 0.35]} position={[0, 0.06, 0.05]} color="#9AA3B5" outline={false} />
+      {[-1, 1].map((s) => (
+        <Cylinder key={s} radius={0.12} height={0.06} position={[s * 0.32, 0.12, -0.2]} rotation={[0, 0, Math.PI / 2]} color={INK} outline={false} />
+      ))}
+      <Crate position={[0, 0.4, 0.05]} size={0.6} />
+      <Picture draw={signDraw("RECORDS", { bg: "#C99B62", fg: INK })} size={[0.5, 0.15]} position={[0, 0.45, 0.36]} />
+    </group>
+    <Decal
+      draw={(ctx, w, h) => {
+        ctx.fillStyle = "#F2C230";
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = INK;
+        for (let x = -h; x < w; x += h * 0.8) {
+          ctx.beginPath();
+          ctx.moveTo(x, h);
+          ctx.lineTo(x + h * 0.4, h);
+          ctx.lineTo(x + h * 0.4 + h, 0);
+          ctx.lineTo(x + h, 0);
+          ctx.fill();
+        }
+      }}
+      size={[3.4, 0.3]}
+      position={[-5.95, -2.5]}
+      rotation={Math.PI / 2}
+    />
   </>
 );
 
@@ -423,6 +655,54 @@ const CleanupDepot = () => (
       <Poster draw={checklistDraw} size={[1.9, 1.5]} position={[0, 0, 0]} frame="#B8732F" />
     </OnWall>
     <Plant position={[6.9, 0, 1.6]} size={0.8} />
+
+    {/* Dumpster of old licences. */}
+    <group position={[-6.4, 0, -0.6]}>
+      <Block size={[1.4, 1.0, 2.2]} position={[0, 0.55, 0]} color="#2F7D4F" solid />
+      <Block size={[1.5, 0.08, 1.1]} position={[0, 1.12, -0.55]} rotation={[0.25, 0, 0]} color="#245E3C" />
+      {[0, 1, 2].map((i) => (
+        <Block key={i} size={[0.3, 0.06, 0.4]} position={[-0.3 + i * 0.3, 1.08, 0.5]} rotation={[0.3 * i, 0.5 * i, 0.2]} color="#FFFFFF" outline={false} />
+      ))}
+      {[-1, 1].map((s) => (
+        <Ball key={s} radius={0.08} position={[s * 0.55, 0.06, 0.9]} color={INK} outline={false} />
+      ))}
+    </group>
+    {/* Mop bucket and a wet-floor sign. */}
+    <group position={[4.0, 0, 2.4]}>
+      <Cylinder radius={0.28} radiusTop={0.32} height={0.45} position={[0, 0.23, 0]} color="#F2C230" solid />
+      <Cylinder radius={0.03} height={1.3} position={[0.1, 0.8, 0.05]} rotation={[0.25, 0, -0.15]} color="#8A5A2B" outline={false} />
+      <Ball radius={0.16} scale={[1.2, 0.6, 1.2]} position={[0.05, 0.45, 0]} color="#E6E9F0" outline={false} />
+    </group>
+    <group position={[3.2, 0, 3.6]} rotation={[0, 0.4, 0]}>
+      {[-1, 1].map((s) => (
+        <Block key={s} size={[0.45, 0.8, 0.03]} position={[0, 0.4, s * 0.16]} rotation={[s * 0.38, 0, 0]} color="#F2C230" solid />
+      ))}
+      <Picture draw={signDraw("WET FLOOR", { bg: "#F2C230", fg: INK })} size={[0.4, 0.18]} position={[0, 0.5, 0.19]} rotation={[0.38, 0, 0]} />
+    </group>
+    {/* Shredder with paper confetti on the floor. */}
+    <group position={[5.6, 0, -4.6]}>
+      <Block size={[0.7, 0.9, 0.55]} position={[0, 0.45, 0]} color="#3A4060" solid />
+      <Block size={[0.5, 0.04, 0.06]} position={[0, 0.91, 0]} color={INK} outline={false} />
+      <Block size={[0.3, 0.3, 0.02]} position={[0, 1.05, 0]} rotation={[0.1, 0, 0]} color="#FFFFFF" outline={false} />
+    </group>
+    <Decal
+      draw={(ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "#EEDFCB";
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 70; i++) {
+          ctx.fillStyle = i % 4 ? "#FFFFFF" : "#BFD9F7";
+          ctx.save();
+          ctx.translate(((i * 37) % 100) / 100 * w, ((i * 59) % 100) / 100 * h);
+          ctx.rotate(i);
+          ctx.fillRect(-10, -2, 20, 4);
+          ctx.restore();
+        }
+      }}
+      size={[1.6, 1.6]}
+      position={[5.2, -3.4]}
+      pixels={96}
+    />
   </>
 );
 
@@ -558,6 +838,54 @@ const Mailroom = () => (
       <Poster draw={signDraw("Thanks for visiting!", { bg: "#D9577A", fg: "#FFFFFF", subtitle: "Drop me a line" })} size={[2.4, 0.9]} position={[0, 0, 0]} />
     </OnWall>
     <Plant position={[-6.9, 0, -5.8]} />
+
+    <MailCarrier position={[-4.2, 0, 2.2]} rotation={0.8} />
+    {/* Mail cart full of letters and parcels. */}
+    <group position={[4.4, 0, 1.2]} rotation={[0, -0.5, 0]}>
+      <Block size={[0.9, 0.6, 1.2]} position={[0, 0.55, 0]} color="#3D7BD9" solid />
+      <Block size={[0.8, 0.04, 1.1]} position={[0, 0.86, 0]} color="#FFFFFF" outline={false} />
+      {[0, 1, 2].map((i) => (
+        <Block key={i} size={[0.3, 0.22, 0.28]} position={[-0.2 + i * 0.2, 0.98 + (i % 2) * 0.1, -0.3 + i * 0.25]} rotation={[0, i, 0]} color="#C99B62" />
+      ))}
+      {[-1, 1].map((sx) =>
+        [-1, 1].map((sz) => <Ball key={`${sx}${sz}`} radius={0.09} position={[sx * 0.38, 0.09, sz * 0.5]} color={INK} outline={false} />),
+      )}
+    </group>
+    {/* Sorting table. */}
+    <group position={[-4.4, 0, -4.6]}>
+      <Block size={[2.2, 0.08, 1.0]} position={[0, 0.85, 0]} color="#B98552" />
+      {[-1, 1].map((sx) =>
+        [-1, 1].map((sz) => <Block key={`${sx}${sz}`} size={[0.08, 0.82, 0.08]} position={[sx * 1.0, 0.41, sz * 0.42]} color="#5A3A1E" outline={false} />),
+      )}
+      {[0, 1, 2, 3, 4].map((i) => (
+        <Block key={i} size={[0.3, 0.02, 0.2]} position={[-0.8 + i * 0.4, 0.9 + (i % 2) * 0.02, -0.1 + (i % 3) * 0.12]} rotation={[0, i * 0.3, 0]} color={i % 2 ? "#FFFFFF" : "#FFE0C2"} outline={false} />
+      ))}
+      <CuboidCollider args={[1.1, 0.45, 0.5]} position={[0, 0.45, 0]} />
+    </group>
+    <Decal
+      draw={(ctx, w, h) => {
+        ctx.fillStyle = "#F6D9E1";
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 9; i++) {
+          ctx.save();
+          ctx.translate(((i * 31) % 100) / 100 * w * 0.8 + w * 0.1, ((i * 53) % 100) / 100 * h * 0.8 + h * 0.1);
+          ctx.rotate(i * 0.7);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(-28, -18, 56, 36);
+          ctx.strokeStyle = "#D9577A";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-28, -18);
+          ctx.lineTo(0, 4);
+          ctx.lineTo(28, -18);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }}
+      size={[3.2, 2.2]}
+      position={[-3.4, 4.8]}
+      pixels={80}
+    />
   </>
 );
 
@@ -589,16 +917,51 @@ const BayProp = ({ title }: { title: string }) => {
         </>
       );
     case "BORD":
+      // A giant phone verifying a goal photo.
       return (
-        <>
-          {[0, 1, 2].map((i) => (
-            <Cylinder key={i} radius={0.25} height={0.08 + i * 0.12} position={[-0.35 + i * 0.35, 0.04 + i * 0.06, 0.2]} color="#F2C230" segments={24} />
-          ))}
-          <Cylinder radius={0.05} height={1.1} position={[0.4, 0.55, -0.3]} color={INK} outline={false} />
-          <Cone radius={0.25} height={0.3} position={[0.4, 1.2, -0.3]} color="#F2C230" segments={16} />
-          <Picture draw={signDraw("GOAL!", { bg: "#FF8A3D", fg: "#FFFFFF" })} size={[0.6, 0.25]} position={[0.4, 0.75, -0.24]} />
-          <CuboidCollider args={[0.75, 0.6, 0.5]} position={[0, 0.6, 0]} />
-        </>
+        <group rotation={[0, -0.3, 0]}>
+          <Block size={[0.9, 1.7, 0.14]} position={[0, 1.0, 0]} color={INK} solid />
+          <Picture
+            draw={(ctx, w, h) => {
+              ctx.fillStyle = "#FFF4E8";
+              ctx.fillRect(0, 0, w, h);
+              ctx.fillStyle = "#FF8A3D";
+              ctx.fillRect(0, 0, w, h * 0.12);
+              ctx.fillStyle = "#FFFFFF";
+              ctx.font = `800 ${h * 0.06}px ${DISPLAY_FONT}`;
+              ctx.fillText("BORD", w * 0.08, h * 0.085);
+              ctx.fillStyle = "#BFD9F7";
+              ctx.fillRect(w * 0.1, h * 0.17, w * 0.8, h * 0.4);
+              ctx.fillStyle = "#4E9F5B";
+              ctx.beginPath();
+              ctx.moveTo(w * 0.1, h * 0.57);
+              ctx.lineTo(w * 0.4, h * 0.35);
+              ctx.lineTo(w * 0.62, h * 0.48);
+              ctx.lineTo(w * 0.9, h * 0.3);
+              ctx.lineTo(w * 0.9, h * 0.57);
+              ctx.fill();
+              ctx.fillStyle = "#4CD97B";
+              ctx.beginPath();
+              ctx.arc(w * 0.5, h * 0.72, w * 0.14, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = "#FFFFFF";
+              ctx.lineWidth = w * 0.04;
+              ctx.beginPath();
+              ctx.moveTo(w * 0.42, h * 0.72);
+              ctx.lineTo(w * 0.48, h * 0.76);
+              ctx.lineTo(w * 0.59, h * 0.68);
+              ctx.stroke();
+              ctx.fillStyle = INK;
+              ctx.textAlign = "center";
+              ctx.font = `700 ${h * 0.045}px ${BODY_FONT}`;
+              ctx.fillText("Goal verified · $20 back", w / 2, h * 0.9, w * 0.9);
+            }}
+            size={[0.78, 1.55]}
+            position={[0, 1.0, 0.075]}
+            glow
+          />
+          <Block size={[0.6, 0.12, 0.4]} position={[0, 0.06, 0.1]} color="#3A4060" />
+        </group>
       );
     case "Sid's BlockChain":
       return (
@@ -638,6 +1001,7 @@ const BayProp = ({ title }: { title: string }) => {
           <ServerRack position={[-0.45, 0, 0]} height={1.3} />
           <ServerRack position={[0.45, 0, 0]} height={1.3} />
           <Block size={[0.18, 0.18, 0.18]} position={[0, 1.6, 0.2]} color="#7FF3D4" glow />
+          <Cloud position={[0, 2.5, -0.2]} color="#D8E6FA" scale={0.8} />
         </>
       );
     default:
@@ -645,9 +1009,219 @@ const BayProp = ({ title }: { title: string }) => {
   }
 };
 
+/** A low-poly bull, for the market bay. */
+const Bull = () => (
+  <group rotation={[0, -0.5, 0]}>
+    <Block size={[0.5, 0.45, 0.95]} position={[0, 0.6, 0]} color="#B8732F" />
+    <Block size={[0.4, 0.35, 0.35]} position={[0, 0.7, 0.6]} rotation={[0.3, 0, 0]} color="#B8732F" />
+    {[-1, 1].map((s) => (
+      <group key={s}>
+        <Cone radius={0.05} height={0.3} position={[s * 0.25, 0.95, 0.62]} rotation={[0, 0, s * -1.1]} color="#F2EEE4" segments={6} />
+        <Block size={[0.12, 0.4, 0.12]} position={[s * 0.16, 0.2, 0.32]} color="#8A5A2B" outline={false} />
+        <Block size={[0.12, 0.4, 0.12]} position={[s * 0.16, 0.2, -0.32]} color="#8A5A2B" outline={false} />
+      </group>
+    ))}
+    <CuboidCollider args={[0.3, 0.45, 0.65]} position={[0, 0.45, 0.1]} />
+  </group>
+);
+
+const CoinStack = ({ position, n }: { position: V3; n: number }) => (
+  <group position={position}>
+    {Array.from({ length: n }, (_, i) => (
+      <Cylinder key={i} radius={0.16} height={0.06} position={[(i % 2) * 0.015, 0.03 + i * 0.065, 0]} color="#F2C230" segments={16} outline={false} />
+    ))}
+  </group>
+);
+
+const TrafficCone = ({ position }: { position: V3 }) => (
+  <group position={position}>
+    <Block size={[0.4, 0.05, 0.4]} position={[0, 0.025, 0]} color="#FF8A3D" outline={false} />
+    <Cone radius={0.17} height={0.55} position={[0, 0.32, 0]} color="#FF8A3D" segments={12} solid />
+    <Cylinder radius={0.11} radiusTop={0.09} height={0.08} position={[0, 0.36, 0]} color="#FFFFFF" outline={false} />
+  </group>
+);
+
+const ChainLink = ({ position, rotation }: { position: V3; rotation: V3 }) => (
+  <mesh position={position} rotation={rotation} castShadow>
+    <torusGeometry args={[0.18, 0.05, 8, 16]} />
+    <meshStandardMaterial color="#9AA3B5" metalness={0.4} roughness={0.4} />
+  </mesh>
+);
+
+/** Floor art painted in front of each project's board. */
+const bayDecal = (title: string): Draw => (ctx, w, h) => {
+  ctx.fillStyle = "#DADCE3";
+  ctx.fillRect(0, 0, w, h);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  switch (title) {
+    case "Trade Lens": {
+      ctx.strokeStyle = "#4CD97B";
+      ctx.lineWidth = h * 0.08;
+      ctx.beginPath();
+      [0.05, 0.75, 0.25, 0.6, 0.4, 0.62, 0.55, 0.35, 0.75, 0.42, 0.9, 0.12].forEach((v, i, a) => {
+        if (i % 2) return;
+        const x = w * v;
+        const y = h * a[i + 1];
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.fillStyle = "#4CD97B";
+      ctx.beginPath();
+      ctx.moveTo(w * 0.95, h * 0.05);
+      ctx.lineTo(w * 0.8, h * 0.08);
+      ctx.lineTo(w * 0.92, h * 0.22);
+      ctx.fill();
+      break;
+    }
+    case "BORD": {
+      ["#FF8A3D", "#FFFFFF", "#FF8A3D", "#FFFFFF", "#FF8A3D"].forEach((c, i) => {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.ellipse(w / 2, h / 2, w * 0.45 * (1 - i * 0.2), h * 0.45 * (1 - i * 0.2), 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.fillStyle = INK;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `800 ${h * 0.12}px ${DISPLAY_FONT}`;
+      ctx.fillText("GOAL", w / 2, h / 2);
+      break;
+    }
+    case "Sid's BlockChain": {
+      ["#0000", "#00a1", "#03f7", "#1bd2"].forEach((hash, i) => {
+        const x = w * (0.04 + i * 0.245);
+        ctx.fillStyle = ["#7B61C9", "#3D7BD9", "#22A58D", "#FF8A3D"][i];
+        roundRect(ctx, x, h * 0.3, w * 0.19, h * 0.4, 10);
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `700 ${h * 0.11}px ${BODY_FONT}`;
+        ctx.fillText(hash, x + w * 0.095, h * 0.5);
+        if (i < 3) {
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(x + w * 0.19, h * 0.5);
+          ctx.lineTo(x + w * 0.245, h * 0.5);
+          ctx.stroke();
+        }
+      });
+      break;
+    }
+    case "Portfolio Website": {
+      ctx.fillStyle = "#FF8A3D";
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+        const r = i % 2 === 0 ? h * 0.4 : h * 0.17;
+        ctx.lineTo(w / 2 + Math.cos(a) * r, h * 0.45 + Math.sin(a) * r);
+      }
+      ctx.fill();
+      ctx.fillStyle = INK;
+      ctx.textAlign = "center";
+      ctx.font = `800 ${h * 0.12}px ${DISPLAY_FONT}`;
+      ctx.fillText("YOU ARE HERE", w / 2, h * 0.95);
+      break;
+    }
+    case "Edge Sync Platform": {
+      ctx.fillStyle = INK;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `800 ${h * 0.14}px ${DISPLAY_FONT}`;
+      ctx.fillText("STORE", w * 0.15, h / 2);
+      ctx.fillText("CLOUD", w * 0.85, h / 2);
+      ctx.strokeStyle = "#22A58D";
+      ctx.lineWidth = h * 0.05;
+      ctx.setLineDash([h * 0.1, h * 0.08]);
+      [0.4, 0.6].forEach((y) => {
+        ctx.beginPath();
+        ctx.moveTo(w * 0.3, h * y);
+        ctx.lineTo(w * 0.7, h * y);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      break;
+    }
+  }
+};
+
+/** Smaller props on the floor near each bay's front corners. */
+const BayExtras = ({ title }: { title: string }) => {
+  switch (title) {
+    case "Trade Lens":
+      return (
+        <>
+          <group position={[-3.4, 0, 0.6]}>
+            <Bull />
+          </group>
+          <CoinStack position={[-2.0, 0, 5.1]} n={5} />
+          <CoinStack position={[-1.7, 0, 5.4]} n={3} />
+          <CoinStack position={[2.0, 0, 5.2]} n={7} />
+        </>
+      );
+    case "BORD":
+      return (
+        <>
+          {/* Coin jar for the stakes. */}
+          <group position={[-3.3, 0, 0.6]}>
+            <Cylinder radius={0.35} height={0.8} position={[0, 0.4, 0]} color="#BFE3F2" solid />
+            <Cylinder radius={0.3} height={0.4} position={[0, 0.22, 0]} color="#F2C230" outline={false} />
+            <Cylinder radius={0.37} height={0.1} position={[0, 0.85, 0]} color="#3A4060" />
+          </group>
+          <CoinStack position={[-2.0, 0, 5.2]} n={4} />
+          <TrafficCone position={[2.0, 0, 5.2]} />
+        </>
+      );
+    case "Sid's BlockChain":
+      return (
+        <>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <ChainLink key={i} position={[-2.2 + i * 0.3, 0.05, 5.1]} rotation={[i % 2 ? 0 : Math.PI / 2, 0, i % 2 ? 0 : 0]} />
+          ))}
+          <Block size={[0.45, 0.45, 0.45]} position={[-3.3, 0.23, 0.8]} rotation={[0, 0.5, 0]} color="#7B61C9" solid />
+          <Block size={[0.35, 0.35, 0.35]} position={[-3.3, 0.63, 0.8]} rotation={[0, 0.9, 0]} color="#22A58D" />
+          <Crate position={[2.0, 0.3, 5.2]} size={0.6} rotation={0.4} />
+        </>
+      );
+    case "Portfolio Website":
+      return (
+        <>
+          <TrafficCone position={[-2.0, 0, 5.1]} />
+          <TrafficCone position={[2.0, 0, 5.1]} />
+          {/* Paint cans in the site's colours. */}
+          {["#FF8A3D", "#7FF3D4", "#7B61C9"].map((c, i) => (
+            <group key={c} position={[-3.4 + (i % 2) * 0.35, 0, 0.3 + i * 0.35]}>
+              <Cylinder radius={0.15} height={0.3} position={[0, 0.15, 0]} color="#C9CDE0" solid />
+              <Cylinder radius={0.152} height={0.08} position={[0, 0.2, 0]} color={c} outline={false} />
+            </group>
+          ))}
+        </>
+      );
+    case "Edge Sync Platform":
+      return (
+        <>
+          {/* A shop till that syncs up to the racks. */}
+          <group position={[-3.3, 0, 0.6]}>
+            <Block size={[0.8, 0.9, 0.6]} position={[0, 0.45, 0]} color="#F2F4F7" solid />
+            <Block size={[0.5, 0.35, 0.05]} position={[0, 1.15, 0]} rotation={[-0.3, 0, 0]} color="#2B2F3F" />
+            <Block size={[0.42, 0.26, 0.01]} position={[0, 1.15, 0.03]} rotation={[-0.3, 0, 0]} color="#7FF3D4" glow outline={false} />
+          </group>
+          {/* Cable run along the floor. */}
+          <Cylinder radius={0.04} height={5.6} position={[0.1, 0.04, 0.5]} rotation={[0, 0, Math.PI / 2]} color="#22A58D" outline={false} />
+          <TrafficCone position={[2.0, 0, 5.1]} />
+        </>
+      );
+    default:
+      return null;
+  }
+};
+
 const BAY_NAMES: Record<string, string> = {
   "Trade Lens": "Trading Bay",
-  BORD: "Arcade Bay",
+  BORD: "Goal Bay",
   "Sid's BlockChain": "Block Yard",
   "Portfolio Website": "Workbench",
   "Edge Sync Platform": "Server Corner",
@@ -669,6 +1243,58 @@ const rollUpDoorDraw: Draw = (ctx, w, h) => {
   ctx.fillRect(w * 0.45, h * 0.86, w * 0.1, 10);
 };
 
+const oilDraw: Draw = (ctx, w, h) => {
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#DADCE3";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "rgba(40,40,50,0.35)";
+  ctx.beginPath();
+  ctx.ellipse(w * 0.5, h * 0.5, w * 0.4, h * 0.3, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(w * 0.75, h * 0.7, w * 0.12, h * 0.1, 0, 0, Math.PI * 2);
+  ctx.fill();
+};
+
+const garageLogoDraw: Draw = (ctx, w, h) => {
+  ctx.fillStyle = "#DADCE3";
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = "#FF8A3D";
+  ctx.lineWidth = w * 0.03;
+  ctx.beginPath();
+  ctx.arc(w / 2, h / 2, w * 0.44, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = w * 0.01;
+  ctx.beginPath();
+  ctx.arc(w / 2, h / 2, w * 0.38, 0, Math.PI * 2);
+  ctx.stroke();
+  // A wrench and a lightning bolt crossed in the middle.
+  ctx.fillStyle = "#3A4060";
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate(-0.7);
+  ctx.fillRect(-w * 0.04, -h * 0.2, w * 0.08, h * 0.4);
+  ctx.beginPath();
+  ctx.arc(0, -h * 0.22, w * 0.08, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = "#F2C230";
+  ctx.beginPath();
+  ctx.moveTo(w * 0.56, h * 0.28);
+  ctx.lineTo(w * 0.44, h * 0.52);
+  ctx.lineTo(w * 0.52, h * 0.52);
+  ctx.lineTo(w * 0.44, h * 0.72);
+  ctx.lineTo(w * 0.6, h * 0.46);
+  ctx.lineTo(w * 0.52, h * 0.46);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#3A4060";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `800 ${h * 0.07}px ${DISPLAY_FONT}`;
+  ctx.fillText("SID'S GARAGE", w / 2, h * 0.86);
+};
+
 const Garage = ({ room }: { room: PlacedRoom }) => {
   const frame = roomFrame(room);
   const bays = exhibits.filter((exhibit) => exhibit.roomId === room.def.id);
@@ -677,17 +1303,18 @@ const Garage = ({ room }: { room: PlacedRoom }) => {
   return (
     <>
       {bays.map((exhibit) => {
-        // The Garage's frame has no rotation, so local = world minus the room centre.
+        // The Garage's frame has no rotation, so local = world minus the room centre. Each bay
+        // is drawn in its board's own frame: board at the origin facing +z.
         const x = exhibit.placement.x - frame.position[0];
         const z = exhibit.placement.z - frame.position[2];
         const title = exhibit.content.kind === "project" ? exhibit.content.project.title : exhibit.title;
         return (
-          <group key={exhibit.id}>
-            {/* Painted bay lines and name on the floor. */}
+          <group key={exhibit.id} position={[x, 0, z]} rotation={[0, exhibit.placement.rotationY, 0]}>
+            {/* Painted bay lines, name and project art on the floor. */}
             {[
-              [x - 2.7, z + 1.6, 0.12, 7.6],
-              [x + 2.7, z + 1.6, 0.12, 7.6],
-              [x, z + 5.35, 5.52, 0.12],
+              [-2.7, 2.6, 0.12, 7.2],
+              [2.7, 2.6, 0.12, 7.2],
+              [0, 6.2, 5.52, 0.12],
             ].map(([px, pz, sx, sz], i) => (
               <mesh key={i} position={[px, 0.012, pz]} rotation={[-Math.PI / 2, 0, 0]}>
                 <planeGeometry args={[sx, sz]} />
@@ -696,7 +1323,6 @@ const Garage = ({ room }: { room: PlacedRoom }) => {
             ))}
             <Picture
               draw={(ctx, w, h) => {
-                ctx.clearRect(0, 0, w, h);
                 ctx.fillStyle = "#DADCE3";
                 ctx.fillRect(0, 0, w, h);
                 ctx.fillStyle = "#C97A2B";
@@ -706,44 +1332,94 @@ const Garage = ({ room }: { room: PlacedRoom }) => {
                 ctx.fillText((BAY_NAMES[title] ?? "Bay").toUpperCase(), w / 2, h / 2, w * 0.95);
               }}
               size={[4, 0.6]}
-              position={[x, 0.013, z + 4.7]}
+              position={[0, 0.013, 5.6]}
               rotation={[-Math.PI / 2, 0, 0]}
             />
-            <group position={[x + 3, 0, z - 0.6]}>
+            <Picture draw={bayDecal(title)} size={[2.6, 1.4]} position={[0, 0.013, 1.9]} rotation={[-Math.PI / 2, 0, 0]} pixels={128} />
+            <group position={[3.4, 0, 0.3]}>
               <BayProp title={title} />
             </group>
+            <BayExtras title={title} />
           </group>
         );
       })}
 
-      {/* Roll-up doors on the side walls. */}
+      {/* Big logo painted in the middle of the floor, plus a few oil stains. */}
+      <Picture draw={garageLogoDraw} size={[6, 6]} position={[0, 0.011, 1.2]} rotation={[-Math.PI / 2, 0, 0]} pixels={64} />
+      {[
+        [-8, 5, 0.3],
+        [9, 6.5, 1.2],
+        [-13, -6, 2.0],
+        [14, -2, 0.7],
+      ].map(([px, pz, r]) => (
+        <Picture key={`${px}${pz}`} draw={oilDraw} size={[1.4, 1.0]} position={[px, 0.011, pz]} rotation={[-Math.PI / 2, 0, r]} pixels={48} />
+      ))}
+
+      {/* Roll-up doors on the front wall, either side of the doorway. */}
       {[-1, 1].map((side) => (
-        <group key={side} position={[side * hw, 1.15, 2]} rotation={[0, -side * (Math.PI / 2), 0]}>
-          <Picture draw={rollUpDoorDraw} size={[5, 2.2]} position={[0, 0, 0.02]} pixels={64} />
+        <group key={side} position={[side * 12.5, 1.15, hd - 0.02]} rotation={[0, Math.PI, 0]}>
+          <Picture draw={rollUpDoorDraw} size={[5, 2.2]} position={[0, 0, 0]} pixels={64} />
         </group>
       ))}
 
-      {/* Tyre stacks, oil drums and tool chests around the edges. */}
+      {/* Clutter in the corners: tyres and drums at the front, a workbench and a parked car at the back. */}
       {[-1, 1].map((side) => (
         <group key={side}>
           {[0.16, 0.48, 0.8].map((y) => (
             <Tire key={y} position={[side * (hw - 1.2), y, hd - 1.5]} />
           ))}
-          <CuboidCollider args={[0.55, 0.5, 0.55]} position={[side * (hw - 1.2), 0.5, hd - 1.5]} />
-          <Cylinder radius={0.35} height={0.95} position={[side * (hw - 1), 0.48, hd - 3.3]} color="#D94A3D" solid />
-          <Cylinder radius={0.35} height={0.95} position={[side * (hw - 1.8), 0.48, hd - 3.6]} color="#3D7BD9" solid />
-          <Block size={[0.8, 1.1, 1.8]} position={[side * (hw - 0.5), 0.55, -3]} color="#D94A3D" solid />
-          <Block size={[0.6, 1.0, 3.0]} position={[side * (hw - 0.4), 0.5, -7.5]} color="#B98552" solid />
+          <Tire position={[side * (hw - 2.4), 0.16, hd - 1.2]} />
+          <CuboidCollider args={[1.2, 0.5, 0.6]} position={[side * (hw - 1.8), 0.5, hd - 1.4]} />
+          <Cylinder radius={0.35} height={0.95} position={[side * (hw - 1), 0.48, hd - 3.6]} color="#D94A3D" solid />
+          <Cylinder radius={0.35} height={0.95} position={[side * (hw - 1.8), 0.48, hd - 3.9]} color="#3D7BD9" solid />
+          <Cylinder radius={0.35} height={0.95} position={[side * (hw - 1), 0.48, hd - 4.5]} color="#F2C230" solid />
+          <Block size={[0.6, 1.0, 3.0]} position={[side * (hw - 0.4), 0.5, -8]} color="#B98552" solid />
+          {[0.3, 0.7].map((y) =>
+            [-9, -8.2, -7.4].map((pz, i) => (
+              <Block key={`${y}${pz}`} size={[0.3, 0.25, 0.4]} position={[side * (hw - 0.5), y + 0.5, pz]} color={["#D94A3D", "#3D7BD9", "#F2C230"][i]} outline={false} />
+            )),
+          )}
         </group>
       ))}
+
+      {/* Back-left: workbench with a pegboard. */}
+      <group position={[-16, 0, -hd + 0.6]}>
+        <Block size={[3.2, 0.12, 0.9]} position={[0, 0.9, 0]} color="#B98552" />
+        {[-1.5, 1.5].map((px) => (
+          <Block key={px} size={[0.1, 0.85, 0.8]} position={[px, 0.42, 0]} color="#5A3A1E" outline={false} />
+        ))}
+        <CuboidCollider args={[1.6, 0.5, 0.45]} position={[0, 0.5, 0]} />
+        <Block size={[3.0, 1.2, 0.05]} position={[0, 1.75, -0.4]} color="#C8A16A" outline={false} />
+        {[-1.1, -0.5, 0.2, 0.8].map((px, i) => (
+          <Block key={px} size={[0.08, 0.5, 0.04]} position={[px, 1.75, -0.36]} rotation={[0, 0, i * 0.3]} color={["#D94A3D", "#3A4060", "#F2C230", "#9AA3B5"][i]} outline={false} />
+        ))}
+        <Block size={[0.5, 0.3, 0.3]} position={[0.9, 1.11, 0]} color="#D94A3D" />
+      </group>
+
+      {/* Back-right: a little project car up on blocks, and the garage sign. */}
+      <group position={[16, 0, -hd + 2.4]} rotation={[0, -0.25, 0]}>
+        <Block size={[1.6, 0.5, 2.6]} position={[0, 0.75, 0]} color="#7B61C9" solid />
+        <Block size={[1.3, 0.45, 1.3]} position={[0, 1.2, -0.2]} color="#9B85E0" />
+        <Block size={[1.2, 0.35, 0.02]} position={[0, 1.22, 0.46]} rotation={[-0.3, 0, 0]} color="#BFE3F2" outline={false} />
+        {[-1, 1].map((sx) =>
+          [-1, 1].map((sz) => (
+            <group key={`${sx}${sz}`}>
+              <Block size={[0.3, 0.35, 0.3]} position={[sx * 0.6, 0.17, sz * 0.9]} color="#9AA3B5" outline={false} />
+              <Cylinder radius={0.25} height={0.2} position={[sx * 0.85, 0.5, sz * 0.9]} rotation={[0, 0, Math.PI / 2]} color={INK} outline={false} />
+            </group>
+          )),
+        )}
+      </group>
       <Picture
         draw={signDraw("THE GARAGE", { bg: "#1B1F33", fg: "#FF8A3D", subtitle: "every project gets a bay" })}
         size={[4, 1.1]}
-        position={[hw - 4, 1.5, -hd + 0.02]}
+        position={[16, 1.75, -hd + 0.02]}
         glow
       />
       <Plant position={[hw - 1, 0, -hd + 1]} />
       <Plant position={[-hw + 1, 0, -hd + 1]} />
+      <Plant position={[-hw + 1, 0, 4.5]} />
+      <Plant position={[hw - 1, 0, 4.5]} />
     </>
   );
 };

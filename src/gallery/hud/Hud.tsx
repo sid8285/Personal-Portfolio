@@ -134,15 +134,18 @@ const Hud = () => {
               <span className="text-white/70"> · any drive key takes over</span>
             </div>
           ) : (
-            <div className="flex items-center gap-[0.7em] rounded-[0.9em] border-2 border-arcade-ink bg-white px-[1.1em] py-[0.6em] font-arcade shadow-[0_0.25em_0_#1B1F33]">
+            <div className="flex items-center gap-[0.8em] rounded-[1em] border-[3px] border-arcade-ink bg-white px-[1.2em] py-[0.7em] font-arcade text-[1.45em] shadow-[0_0.22em_0_#1B1F33]">
               <kbd
-                className="rounded-[0.4em] border-2 border-arcade-ink px-[0.5em] font-display text-[1.1em] font-bold text-white"
+                className="animate-pulse rounded-[0.4em] border-2 border-arcade-ink px-[0.6em] py-[0.05em] font-display text-[1.15em] font-bold text-white"
                 style={{ background: near.accent }}
               >
                 E
               </kbd>
-              <span className="text-[1em] text-arcade-ink">
-                View <b>{near.title}</b>
+              <span className="flex flex-col leading-tight text-arcade-ink">
+                <span>
+                  View <b>{near.title}</b>
+                </span>
+                <span className="text-[0.62em] text-arcade-ink/60">Press E to learn more</span>
               </span>
             </div>
           )}

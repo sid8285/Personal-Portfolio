@@ -142,6 +142,45 @@ function backWall({ rect, door }: PlacedRoom) {
     : { point: [rect.maxX - inset, (rect.minZ + rect.maxZ) / 2] as const, facing: [-1, 0] as [number, number] };
 }
 
+interface Spot {
+  x: number;
+  z: number;
+  facing: [number, number];
+}
+
+/** Stands in a row along one wall, left to right as seen by someone facing that wall. */
+function row(point: readonly [number, number], facing: [number, number], widths: number[], gap: number): Spot[] {
+  const right: [number, number] = [facing[1], -facing[0]];
+  const total = widths.reduce((sum, w) => sum + w, 0) + gap * (widths.length - 1);
+  let cursor = -total / 2;
+  return widths.map((width) => {
+    const offset = cursor + width / 2;
+    cursor += width + gap;
+    return {
+      x: point[0] + facing[0] * DISTANCE_FROM_WALL + right[0] * offset,
+      z: point[1] + facing[1] * DISTANCE_FROM_WALL + right[1] * offset,
+      facing,
+    };
+  });
+}
+
+/**
+ * Where each stand goes. Side rooms line them up on the back wall. The wide end room (the Garage)
+ * spreads them out: one on each side wall and the rest well apart along the back wall.
+ */
+function standSpots(room: PlacedRoom, widths: number[]): Spot[] {
+  const { point, facing } = backWall(room);
+  if (room.door.along !== "x" || widths.length < 4) return row(point, facing, widths, STAND_GAP);
+
+  const { rect } = room;
+  const inset = WALL.thickness / 2;
+  const sideZ = (rect.minZ + rect.maxZ) / 2 - 0.5;
+  const back = row(point, facing, widths.slice(1, -1), 4.4);
+  const west = row([rect.minX + inset, sideZ], [1, 0], [widths[0]], 0);
+  const east = row([rect.maxX - inset, sideZ], [-1, 0], [widths[widths.length - 1]], 0);
+  return [...west, ...back, ...east];
+}
+
 function build() {
   const exhibits: Exhibit[] = [];
   const photos: PhotoStand[] = [];
@@ -155,18 +194,11 @@ function build() {
     ];
     if (pieces.length === 0) return;
 
-    const { point, facing } = backWall(room);
-    // Lay stands out left to right as seen by someone facing the wall.
-    const right: [number, number] = [facing[1], -facing[0]];
-    const total = pieces.reduce((sum, p) => sum + p.width, 0) + STAND_GAP * (pieces.length - 1);
-    let cursor = -total / 2;
-    const rotationY = Math.atan2(facing[0], facing[1]);
+    const spots = standSpots(room, pieces.map((p) => p.width));
 
     pieces.forEach((piece, index) => {
-      const offset = cursor + piece.width / 2;
-      cursor += piece.width + STAND_GAP;
-      const x = point[0] + facing[0] * DISTANCE_FROM_WALL + right[0] * offset;
-      const z = point[1] + facing[1] * DISTANCE_FROM_WALL + right[1] * offset;
+      const { x, z, facing } = spots[index];
+      const rotationY = Math.atan2(facing[0], facing[1]);
       const placement = { x, z, rotationY, facing };
       const id = `${def.id}:${index}`;
       if (piece.kind === "card") {

@@ -10,6 +10,7 @@ import {
 } from "@react-three/rapier";
 import { Euler, Group, Quaternion, Vector3 } from "three";
 import { Control } from "../controls";
+import { ROVER_GROUPS } from "../physicsGroups";
 import { playerState } from "./playerState";
 import { autopilotInput, stopAutopilot } from "./autopilot";
 import { useGalleryStore } from "../store";
@@ -210,7 +211,7 @@ const Rover = ({ position = [0, 0, 0] }: RoverProps) => {
       controller.setWheelBrake(i, brake);
       controller.setWheelSteering(i, front ? steering.current : 0);
     });
-    controller.updateVehicle(dt);
+    controller.updateVehicle(dt, undefined, ROVER_GROUPS);
 
     // If the rover ends up on its side or roof for a moment, set it back on its wheels.
     up.set(0, 1, 0).applyQuaternion(rotation);
@@ -278,6 +279,7 @@ const Rover = ({ position = [0, 0, 0] }: RoverProps) => {
         args={[BODY.width / 2, BODY.height / 2, BODY.length / 2]}
         position={[0, BODY.y, 0]}
         friction={0.2}
+        collisionGroups={ROVER_GROUPS}
         massProperties={{
           mass: CHASSIS_MASS,
           centerOfMass: { x: 0, y: 0.2, z: 0 }, // low, near the axles, so it corners flat
