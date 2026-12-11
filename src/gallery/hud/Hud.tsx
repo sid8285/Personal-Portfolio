@@ -3,6 +3,7 @@ import { rooms, zones } from "@/data/rooms";
 import { bounds, placedRooms } from "../layout";
 import { useGalleryStore } from "../store";
 import MapView from "./MapView";
+import { HUD_FONT_SIZE } from "./scale";
 
 // Everything drawn over the 3D view. Real DOM, so it's readable by screen readers.
 
@@ -18,16 +19,16 @@ const RoomCard = ({ roomId, visitedCount }: { roomId: string; visitedCount: numb
 
   return (
     <div
-      className="pointer-events-none absolute left-6 top-6 min-w-[240px] rounded-2xl border-2 border-arcade-ink bg-white/95 px-5 py-3.5 shadow-[0_4px_0_#1B1F33]"
+      className="absolute left-[1.4em] top-[1.4em] min-w-[16em] max-w-[24em] rounded-[1em] border-2 border-arcade-ink bg-white/95 px-[1.25em] py-[0.9em] shadow-[0_0.25em_0_#1B1F33]"
       aria-live="polite"
     >
-      <div className="flex items-center gap-2 font-arcade text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: accent }}>
-        <span className="inline-block h-2.5 w-2.5 rounded-full border border-arcade-ink" style={{ background: accent }} />
+      <div className="flex items-center gap-[0.5em] font-arcade text-[0.7em] font-bold uppercase tracking-[0.14em]" style={{ color: accent }}>
+        <span className="inline-block h-[0.85em] w-[0.85em] rounded-full border border-arcade-ink" style={{ background: accent }} />
         {label}
       </div>
-      <div className="mt-1 font-display text-2xl font-bold leading-tight text-arcade-ink">{name}</div>
-      <div className="font-arcade text-[13px] text-arcade-slate">{subtitle}</div>
-      <div className="mt-2 font-arcade text-[11px] text-arcade-slate">
+      <div className="mt-[0.2em] font-display text-[1.5em] font-bold leading-tight text-arcade-ink">{name}</div>
+      <div className="font-arcade text-[0.85em] text-arcade-slate">{subtitle}</div>
+      <div className="mt-[0.6em] font-arcade text-[0.7em] text-arcade-slate">
         {visitedCount} of {rooms.length} rooms visited
       </div>
     </div>
@@ -52,18 +53,18 @@ const Hud = () => {
   }, []);
 
   return (
-    <>
+    <div className="pointer-events-none absolute inset-0" style={{ fontSize: HUD_FONT_SIZE }}>
       <RoomCard roomId={roomId} visitedCount={visitedRooms.length} />
 
       {/* Minimap. */}
       <button
         type="button"
         onClick={() => useGalleryStore.getState().toggleMap()}
-        className="absolute right-6 top-6 h-[184px] w-[184px] overflow-hidden rounded-2xl border-2 border-arcade-ink bg-arcade-slate shadow-[0_4px_0_#1B1F33]"
+        className="pointer-events-auto absolute right-[1.4em] top-[1.4em] h-[12em] w-[12em] overflow-hidden rounded-[1em] border-2 border-arcade-ink bg-arcade-slate shadow-[0_0.25em_0_#1B1F33]"
         aria-label="Open the full map (M)"
       >
         <MapView mode="mini" currentRoom={roomId} visited={visited} />
-        <span className="absolute bottom-1.5 right-2 rounded-md bg-arcade-ink/80 px-1.5 py-0.5 font-arcade text-[10px] font-bold text-white">
+        <span className="absolute bottom-[0.6em] right-[0.7em] rounded-[0.4em] bg-arcade-ink/80 px-[0.5em] py-[0.15em] font-arcade text-[0.65em] font-bold text-white">
           M · map
         </span>
       </button>
@@ -71,18 +72,18 @@ const Hud = () => {
       {/* Full map. */}
       {mapOpen && (
         <div
-          className="absolute inset-0 flex items-center justify-center bg-arcade-void/70 p-8"
+          className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-arcade-void/70 p-[2em]"
           onClick={() => useGalleryStore.getState().closeMap()}
           role="dialog"
           aria-label="Gallery map"
         >
           <div
-            className="flex h-full max-h-[760px] flex-col rounded-3xl border-2 border-arcade-ink bg-arcade-sand p-5 shadow-[0_6px_0_#1B1F33]"
+            className="flex h-full flex-col rounded-[1.4em] border-2 border-arcade-ink bg-arcade-sand p-[1.2em] shadow-[0_0.35em_0_#1B1F33]"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="mb-3 flex items-baseline justify-between gap-6 px-1">
-              <h2 className="font-display text-xl font-bold text-arcade-ink">Gallery map</h2>
-              <span className="font-arcade text-xs text-arcade-slate">M or Esc to close</span>
+            <div className="mb-[0.75em] flex items-baseline justify-between gap-[1.5em] px-[0.25em]">
+              <h2 className="font-display text-[1.25em] font-bold text-arcade-ink">Gallery map</h2>
+              <span className="font-arcade text-[0.75em] text-arcade-slate">M or Esc to close</span>
             </div>
             <div
               className="min-h-0 flex-1"
@@ -94,7 +95,7 @@ const Hud = () => {
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-7 left-8 flex gap-5 rounded-xl border-2 border-arcade-ink bg-white/90 px-4 py-2.5 font-arcade text-[13px] text-arcade-ink">
+      <div className="absolute bottom-[1.6em] left-[1.8em] flex gap-[1.2em] rounded-[0.75em] border-2 border-arcade-ink bg-white/90 px-[1em] py-[0.6em] font-arcade text-[0.85em] text-arcade-ink">
         <span>
           <b>WASD / arrows</b> drive
         </span>
@@ -102,7 +103,7 @@ const Hud = () => {
           <b>M</b> map
         </span>
       </div>
-    </>
+    </div>
   );
 };
 

@@ -16,7 +16,7 @@ const World = () => (
     <KeyboardControls map={keyboardMap}>
       <Canvas shadows flat dpr={[1, 1.5]} camera={{ fov: 40, near: 0.1, far: 200, position: [0, 8, 16] }}>
         <color attach="background" args={["#232842"]} />
-        <fog attach="fog" args={["#232842", 32, 70]} />
+        <fog attach="fog" args={["#232842", 40, 85]} />
 
         <hemisphereLight args={["#FFFFFF", "#C9BFA9", 0.9]} />
         <FollowLight />

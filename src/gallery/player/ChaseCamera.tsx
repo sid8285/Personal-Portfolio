@@ -3,10 +3,11 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 import { playerState } from "./playerState";
 
-// High angled chase: roughly 45° above and behind the rover, easing after it.
-const DISTANCE_BEHIND = 7;
-const HEIGHT = 7;
-const LOOK_AHEAD = 1.5; // look slightly ahead of the rover so the road in front is visible
+// High angled chase: about 55° above and behind the rover, far enough back to see most of a
+// room, and steep enough that walls rarely come between the camera and the rover.
+const DISTANCE_BEHIND = 10;
+const HEIGHT = 14;
+const LOOK_AHEAD = 3; // look slightly ahead of the rover so the road in front is visible
 const FOLLOW = 3.5; // higher = snappier position follow
 const TURN_FOLLOW = 2; // how quickly the camera swings around behind a turning rover
 

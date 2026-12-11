@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import TitleScreen from "@/gallery/hud/TitleScreen";
+import { HUD_FONT_SIZE } from "@/gallery/hud/scale";
 import { canOverride, checkGallerySupport } from "@/gallery/deviceCheck";
 import { getViewPreference, setViewPreference } from "@/gallery/viewPreference";
 
@@ -61,7 +62,8 @@ const Gallery = () => {
       </Suspense>
       <button
         onClick={goClassic}
-        className="absolute bottom-7 right-8 h-11 rounded-xl border-[3px] border-arcade-ink bg-white px-5 font-semibold text-arcade-ink shadow-[0_4px_0_#1B1F33] transition-transform hover:-translate-y-0.5"
+        style={{ fontSize: HUD_FONT_SIZE }}
+        className="absolute bottom-[1.4em] right-[1.6em] h-[2.6em] rounded-[0.75em] border-[3px] border-arcade-ink bg-white px-[1.2em] text-[0.9em] font-semibold text-arcade-ink shadow-[0_0.25em_0_#1B1F33] transition-transform hover:-translate-y-0.5"
       >
         Classic site
       </button>

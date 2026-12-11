@@ -6,7 +6,7 @@ import { playerState } from "./player/playerState";
 // The building is far bigger than one shadow map can cover sharply, so the sun follows the rover
 // and only casts shadows in the area around it (which is all the chase camera can see).
 const OFFSET = { x: 8, y: 14, z: 6 };
-const SHADOW_HALF = 16;
+const SHADOW_HALF = 22;
 
 const FollowLight = () => {
   const light = useRef<DirectionalLight>(null);
@@ -35,7 +35,7 @@ const FollowLight = () => {
         shadow-camera-right={SHADOW_HALF}
         shadow-camera-top={SHADOW_HALF}
         shadow-camera-bottom={-SHADOW_HALF}
-        shadow-camera-far={50}
+        shadow-camera-far={60}
         shadow-bias={-0.0005}
       />
     </>
