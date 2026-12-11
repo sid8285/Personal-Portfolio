@@ -1,7 +1,7 @@
 # 3D Gallery Portfolio — Plan
 
 Turn the portfolio into a small video-game gallery. Visitors **drive a boxy, wheeled rover
-with a screen face** through **themed rooms, one per exhibit**, seen from a **high angled
+with a screen face** through **themed rooms: one per job, plus a big Garage for projects**, seen from a **high angled
 chase camera**. Rolling up to a frame and pressing **E** (or tapping it) opens a readable
 **2D detail panel**. A **minimap** sits in the top-right corner. The current site stays
 available as the **classic view**.
@@ -16,7 +16,7 @@ exhibit panel with a personal photo, phone view).
 | Player | A boxy four-wheeled rover with a screen face (eyes and expressions; it can flash an exhibit's icon when you're close). Arcade driving: WASD/arrows, no drifting or boost. |
 | Camera | High angled chase: about 45° above and behind the rover, smoothly following it, so you see the whole room. |
 | Look | Stylized, toy-like game graphics: chunky low-poly shapes, flat bright colours per room, dark outlines and soft shadows. Calmer than a full physics playground. |
-| Rooms | One themed room per exhibit, all opening off a Main Hall with the Lobby in the middle. |
+| Rooms | A themed room per job, education, skills and contact; all projects share one big Garage with a themed bay each. Everything opens off a Main Hall with the Lobby in the middle. |
 | Set dressing | Themed props and extra wall pieces in every room (posters, signs, photos); nothing gets knocked around. |
 | Personal photos | Any wall piece can show one of your own pictures (for example, a grad-gown photo in the Graduation Hall). |
 | Sound | Motor hum, UI clicks and per-room ambience; muted until the visitor turns it on. |
@@ -33,15 +33,13 @@ exhibit panel with a personal photo, phone view).
 | Vision Lab | GT Research Assistant | Lab benches, camera rigs, model-training screens, fairness audit board. |
 | Checkout Floor | NCR Voyix | Checkout lanes, POS screens, store shelves, a cluster rack. |
 | Document Vault | Centene | Conveyor carrying files into a cloud vault, filing cabinets, keycard door. |
-| Trading Floor | Trade Lens | Ticker boards, sentiment charts, desks with feed monitors. |
-| Coin Arcade | BORD | Giant task board, coin machines, a "goal complete" bell. |
-| Garage | Blockchain, Edge Sync, this portfolio | Workbenches, a tower of chained blocks, two servers trading packets. |
+| The Garage | All projects | One big room with three roll-up doors and a themed bay per project: **Trading Bay** (Trade Lens: ticker boards, sentiment charts), **Arcade Bay** (BORD: task board, coin machines, goal bell), **Block Yard** (Blockchain: tower of chained blocks), **Server Corner** (Edge Sync: two servers trading packets), **Workbench** (this portfolio: tools, sketches, a rover on a lift). |
 | Workshop | Skills | One tool wall per skill group. |
 | Mailroom | Contact | Mail slots, contact-form desk, LinkedIn/GitHub postboxes. |
 | Main Hall | — | Benches, plants, signposts, the resume kiosk. |
 
-New jobs or projects get a new room from a small set of reusable room templates (see Rooms as
-data below), so the building grows with the resume.
+New jobs get a new room from a small set of reusable room templates, and new projects get a new
+bay in the Garage (see Rooms as data below), so the building grows with the resume.
 
 ## Tech stack
 
@@ -87,7 +85,8 @@ src/
     store.ts                     # zustand game state
     rooms/
       RoomShell.tsx              # floor, walls, doorway, colour theme
-      themes/                    # one file per theme: CheckoutFloor, VisionLab, DocumentVault, ...
+      themes/                    # one file per theme: CheckoutFloor, VisionLab, DocumentVault, Garage, ...
+      garage/                    # bay themes: TradingBay, ArcadeBay, BlockYard, ServerCorner, Workbench
     exhibits/
       ExhibitFrame.tsx           # main frame + spotlight + plaque + proximity sensor
       WallPiece.tsx              # posters, signs, and your own photos
