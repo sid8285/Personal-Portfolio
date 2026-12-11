@@ -3,7 +3,7 @@ import { Canvas } from "@react-three/fiber";
 import { KeyboardControls } from "@react-three/drei";
 import { Physics } from "@react-three/rapier";
 import { keyboardMap } from "./controls";
-import Rover from "./player/Rover";
+import Rover, { GRAVITY } from "./player/Rover";
 import ChaseCamera from "./player/ChaseCamera";
 import TestRoom from "./world/TestRoom";
 
@@ -27,9 +27,9 @@ const World = () => (
       />
 
       <Suspense fallback={null}>
-        <Physics gravity={[0, -20, 0]}>
+        <Physics gravity={[0, -GRAVITY, 0]}>
           <TestRoom />
-          <Rover position={[0, 0.05, 6]} />
+          <Rover position={[0, 0.3, 6]} />
         </Physics>
       </Suspense>
       <ChaseCamera />
