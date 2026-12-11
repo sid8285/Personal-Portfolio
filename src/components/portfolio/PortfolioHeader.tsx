@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { Menu, X, Download, Github, Linkedin, Mail } from "lucide-react";
+import { Menu, X, Download, Github, Linkedin, Mail, Gamepad2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { setViewPreference } from "@/gallery/viewPreference";
 import { useState } from "react";
 import { profile } from "@/data/portfolio";
 
@@ -84,6 +86,14 @@ const PortfolioHeader = () => {
             >
               <Mail size={20} />
             </a>
+            <Link
+              to="/"
+              onClick={() => setViewPreference("gallery")}
+              className="inline-flex items-center gap-2 rounded-md border border-primary/50 px-3 py-2 text-sm font-medium text-primary hover:bg-primary/10 transition-colors"
+            >
+              <Gamepad2 size={16} />
+              3D Gallery
+            </Link>
             <Button 
               onClick={handleResumeDownload}
               className="bg-gradient-accent text-black font-medium hover:shadow-glow transition-all duration-300"

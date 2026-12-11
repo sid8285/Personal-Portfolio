@@ -1,6 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index";
+import Gallery from "./pages/Gallery";
+import Classic from "./pages/Classic";
 import NotFound from "./pages/NotFound";
 
 const App = () => (
@@ -8,7 +9,8 @@ const App = () => (
     <Toaster />
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Index />} />
+        <Route path="/" element={<Gallery />} />
+        <Route path="/classic" element={<Classic />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

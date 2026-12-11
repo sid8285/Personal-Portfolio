@@ -18,7 +18,22 @@ export default {
 			}
 		},
 		extend: {
+			fontFamily: {
+				display: ['Rubik', 'system-ui', 'sans-serif'],
+				arcade: ['Inter', 'system-ui', 'sans-serif']
+			},
 			colors: {
+				// 3D gallery palette (matches the mockups)
+				arcade: {
+					void: '#232842',
+					ink: '#1B1F33',
+					slate: '#3A4060',
+					haze: '#C9CDE0',
+					rover: '#FF8A3D',
+					peach: '#FFB37A',
+					mint: '#7FF3D4',
+					sand: '#F3EBDD'
+				},
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',

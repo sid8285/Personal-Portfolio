@@ -6,7 +6,7 @@ import ProjectsSection from "@/components/portfolio/ProjectsSection";
 import ContactSection from "@/components/portfolio/ContactSection";
 import Footer from "@/components/portfolio/Footer";
 
-const Index = () => {
+const Classic = () => {
   return (
     <div className="min-h-screen bg-background">
       <PortfolioHeader />
@@ -20,4 +20,4 @@ const Index = () => {
   );
 };
 
-export default Index;
+export default Classic;
