@@ -1,53 +1,40 @@
-import { useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { ContactShadows, RoundedBox } from "@react-three/drei";
-import type { Group } from "three";
-
-// Milestone 1 placeholder: proves the 3D pipeline (lazy chunk, canvas, lighting) works.
-// Milestone 2 replaces this with the drivable rover in a test room.
-
-const PlaceholderRover = () => {
-  const ref = useRef<Group>(null);
-  useFrame((_, delta) => {
-    if (ref.current) ref.current.rotation.y += delta * 0.6;
-  });
-
-  return (
-    <group ref={ref} position={[0, 0.55, 0]}>
-      <RoundedBox args={[1.4, 0.8, 1.2]} radius={0.12} castShadow>
-        <meshStandardMaterial color="#FF8A3D" />
-      </RoundedBox>
-      <mesh position={[0.71, 0.05, 0]}>
-        <boxGeometry args={[0.02, 0.45, 0.8]} />
-        <meshStandardMaterial color="#1B1F33" />
-      </mesh>
-      {[
-        [0.45, -0.4, 0.65],
-        [-0.45, -0.4, 0.65],
-        [0.45, -0.4, -0.65],
-        [-0.45, -0.4, -0.65],
-      ].map((position, i) => (
-        <mesh key={i} position={position as [number, number, number]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <cylinderGeometry args={[0.25, 0.25, 0.18, 20]} />
-          <meshStandardMaterial color="#1B1F33" />
-        </mesh>
-      ))}
-    </group>
-  );
-};
+import { Suspense } from "react";
+import { Canvas } from "@react-three/fiber";
+import { KeyboardControls } from "@react-three/drei";
+import { Physics } from "@react-three/rapier";
+import { keyboardMap } from "./controls";
+import Rover from "./player/Rover";
+import ChaseCamera from "./player/ChaseCamera";
+import TestRoom from "./world/TestRoom";
 
 const World = () => (
-  <Canvas shadows dpr={[1, 1.5]} camera={{ position: [6, 6, 6], fov: 40 }}>
-    <color attach="background" args={["#232842"]} />
-    <ambientLight intensity={0.6} />
-    <directionalLight position={[5, 8, 3]} intensity={1.6} castShadow />
-    <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-      <planeGeometry args={[8, 8]} />
-      <meshStandardMaterial color="#F3EBDD" />
-    </mesh>
-    <ContactShadows position={[0, 0.01, 0]} opacity={0.4} blur={2} />
-    <PlaceholderRover />
-  </Canvas>
+  <KeyboardControls map={keyboardMap}>
+    <Canvas shadows flat dpr={[1, 1.5]} camera={{ fov: 40, near: 0.1, far: 200, position: [0, 8, 10] }}>
+      <color attach="background" args={["#232842"]} />
+      <fog attach="fog" args={["#232842", 30, 60]} />
+
+      <hemisphereLight args={["#FFFFFF", "#C9BFA9", 0.9]} />
+      <directionalLight
+        position={[8, 14, 6]}
+        intensity={1.8}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-14}
+        shadow-camera-right={14}
+        shadow-camera-top={14}
+        shadow-camera-bottom={-14}
+        shadow-bias={-0.0005}
+      />
+
+      <Suspense fallback={null}>
+        <Physics gravity={[0, -20, 0]}>
+          <TestRoom />
+          <Rover position={[0, 0.05, 6]} />
+        </Physics>
+      </Suspense>
+      <ChaseCamera />
+    </Canvas>
+  </KeyboardControls>
 );
 
 export default World;

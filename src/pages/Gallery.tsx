@@ -59,6 +59,12 @@ const Gallery = () => {
       <Suspense fallback={null}>
         <World />
       </Suspense>
+      <div className="pointer-events-none absolute bottom-7 left-8 flex gap-5 rounded-xl border-2 border-arcade-ink bg-white/90 px-4 py-2.5 font-arcade text-[13px] text-arcade-ink">
+        <span>
+          <b>WASD / arrows</b> drive
+        </span>
+        <span className="text-arcade-slate">More controls arrive with the exhibits</span>
+      </div>
       <button
         onClick={goClassic}
         className="absolute bottom-7 right-8 h-11 rounded-xl border-[3px] border-arcade-ink bg-white px-5 font-semibold text-arcade-ink shadow-[0_4px_0_#1B1F33] transition-transform hover:-translate-y-0.5"
