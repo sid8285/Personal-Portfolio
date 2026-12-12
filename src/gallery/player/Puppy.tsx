@@ -11,6 +11,8 @@ const COAT = "#6F7378"; // salt-and-pepper grey
 const DARK = "#43464C";
 const SILVER = "#E4E2DC"; // beard, brows and legs
 const NOSE = "#16171B";
+
+const PUPPY_SCALE = 0.95;
 const TONGUE = "#E8788A";
 
 /** One leg hung from its hip so it can swing. */
@@ -57,7 +59,9 @@ const Puppy = () => {
   };
 
   return (
-    <group scale={1.2}>
+    // Shifted back a little so the body sits over the physics box and only the head pokes out
+    // in front (Rover gives the head its own collider).
+    <group scale={PUPPY_SCALE} position={[0, 0, 0.15]}>
       <Leg hip={[0.26, 0.48, -0.42]} legRef={legRef(0)} />
       <Leg hip={[-0.26, 0.48, -0.42]} legRef={legRef(1)} />
       <Leg hip={[0.26, 0.48, 0.42]} legRef={legRef(2)} />

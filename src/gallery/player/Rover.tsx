@@ -219,6 +219,16 @@ const Rover = ({ position = [0, 0, 0] }: RoverProps) => {
         }}
       />
 
+      {/* The puppy's head and snout stick out past the body box: give them their own collider
+          so they stop at walls instead of poking through. */}
+      <CuboidCollider
+        args={[0.38, 0.45, 0.21]}
+        position={[0, 1.05, -0.95]}
+        friction={0.2}
+        collisionGroups={ROVER_GROUPS}
+        massProperties={{ mass: 0.5, centerOfMass: { x: 0, y: 0, z: 0 }, principalAngularInertia: { x: 0.01, y: 0.01, z: 0.01 }, angularInertiaLocalFrame: { x: 0, y: 0, z: 0, w: 1 } }}
+      />
+
       {/* What you see: a schnauzer puppy. The wheels are invisible suspension rays. */}
       <Puppy />
     </RigidBody>
