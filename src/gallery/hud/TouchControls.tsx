@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { chaseTail, nextRoom, primaryAction } from "../actions";
+import { doTrick, nextRoom, primaryAction } from "../actions";
 import { stopAutopilot } from "../player/autopilot";
 import { touchInput } from "../player/touchInput";
 import { useGalleryStore } from "../store";
@@ -94,8 +94,8 @@ const TouchControls = ({ actionLabel, actionAccent }: { actionLabel: string | nu
       <Joystick />
       <div className="absolute bottom-[5.2em] right-[1.6em] flex items-end gap-[0.8em]">
         <div className="flex flex-col gap-[0.6em]">
-          <RoundButton label="Chase tail" onPress={chaseTail}>
-            Spin
+          <RoundButton label="Sit and wave" onPress={doTrick}>
+            Trick
           </RoundButton>
           <RoundButton label="Walk to the next room" onPress={nextRoom}>
             Next

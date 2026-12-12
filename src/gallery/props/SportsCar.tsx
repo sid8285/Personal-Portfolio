@@ -65,10 +65,12 @@ export const SportsCarDisplay = ({ position, scale = 1 }: { position: V3; scale?
   });
   return (
     <group position={position}>
+      {/* The whole turntable is solid (sized here, outside the scale group, so it matches what
+          you see): the puppy walks round it instead of onto the platform or into the car. */}
+      <CylinderCollider args={[0.75, 2.6 * scale + 0.05]} position={[0, 0.75, 0]} />
       <group scale={scale}>
       <Cylinder radius={2.6} height={0.14} position={[0, 0.07, 0]} color="#2B2F3F" segments={48} />
       <Cylinder radius={2.45} height={0.02} position={[0, 0.15, 0]} color="#9AA3B5" segments={48} outline={false} />
-      <CylinderCollider args={[0.7, 2.6]} position={[0, 0.7, 0]} />
       <group ref={spin} position={[0, 0.16, 0]}>
         <Coupe />
       </group>

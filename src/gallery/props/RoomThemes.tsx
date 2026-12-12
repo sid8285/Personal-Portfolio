@@ -7,6 +7,7 @@ import { BODY_FONT, DISPLAY_FONT, INK, roundRect, signDraw, type Draw } from "./
 import { Ball, Block, Cone, Cylinder, Picture, Poster, Props, roomFrame, type V3 } from "./parts";
 import { Bench, Cloud, Crate, Plant, ServerRack } from "./common";
 import { AgentBot, MailCarrier, YellowJacketStatue } from "./figures";
+import { GolfSim } from "./GolfSim";
 import { SportsCarDisplay } from "./SportsCar";
 
 /** A flat floor decal (rug, paint, scattered paper). No collision. */
@@ -1423,6 +1424,8 @@ const Garage = ({ room }: { room: PlacedRoom }) => {
         glow
       />
       <SportsCarDisplay position={[-15.6, 0, 6.6]} scale={1.45} />
+      {/* Front-right, opposite the car: a golf simulator bay. */}
+      <GolfSim position={[15.2, 0, 6.4]} />
       <Plant position={[hw - 1, 0, -hd + 1]} />
       <Plant position={[-hw + 1, 0, -hd + 1]} />
       <Plant position={[hw - 1, 0, 4.5]} />
