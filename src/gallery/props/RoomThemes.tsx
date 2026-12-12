@@ -7,6 +7,7 @@ import { BODY_FONT, DISPLAY_FONT, INK, roundRect, signDraw, type Draw } from "./
 import { Ball, Block, Cone, Cylinder, Picture, Poster, Props, roomFrame, type V3 } from "./parts";
 import { Bench, Cloud, Crate, Plant, ServerRack } from "./common";
 import { AgentBot, MailCarrier, YellowJacketStatue } from "./figures";
+import { SportsCarDisplay } from "./SportsCar";
 
 /** A flat floor decal (rug, paint, scattered paper). No collision. */
 const Decal = ({ draw, size, position, rotation = 0, pixels = 64 }: { draw: Draw; size: [number, number]; position: [number, number]; rotation?: number; pixels?: number }) => (
@@ -839,9 +840,9 @@ const Mailroom = () => (
     </OnWall>
     <Plant position={[-6.9, 0, -5.8]} />
 
-    <MailCarrier position={[-4.2, 0, 2.2]} rotation={0.8} />
+    <MailCarrier position={[3.4, 0, 4.0]} rotation={-0.7} />
     {/* Mail cart full of letters and parcels. */}
-    <group position={[4.4, 0, 1.2]} rotation={[0, -0.5, 0]}>
+    <group position={[5.8, 0, 2.2]} rotation={[0, -0.5, 0]}>
       <Block size={[0.9, 0.6, 1.2]} position={[0, 0.55, 0]} color="#3D7BD9" solid />
       <Block size={[0.8, 0.04, 1.1]} position={[0, 0.86, 0]} color="#FFFFFF" outline={false} />
       {[0, 1, 2].map((i) => (
@@ -852,7 +853,7 @@ const Mailroom = () => (
       )}
     </group>
     {/* Sorting table. */}
-    <group position={[-4.4, 0, -4.6]}>
+    <group position={[3.7, 0, -6.6]}>
       <Block size={[2.2, 0.08, 1.0]} position={[0, 0.85, 0]} color="#B98552" />
       {[-1, 1].map((sx) =>
         [-1, 1].map((sz) => <Block key={`${sx}${sz}`} size={[0.08, 0.82, 0.08]} position={[sx * 1.0, 0.41, sz * 0.42]} color="#5A3A1E" outline={false} />),
@@ -1416,6 +1417,7 @@ const Garage = ({ room }: { room: PlacedRoom }) => {
         position={[16, 1.75, -hd + 0.02]}
         glow
       />
+      <SportsCarDisplay position={[-15.5, 0, -7.2]} rotation={0.6} />
       <Plant position={[hw - 1, 0, -hd + 1]} />
       <Plant position={[-hw + 1, 0, -hd + 1]} />
       <Plant position={[-hw + 1, 0, 4.5]} />

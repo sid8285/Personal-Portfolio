@@ -20,7 +20,9 @@ export default {
 		extend: {
 			fontFamily: {
 				display: ['Rubik', 'system-ui', 'sans-serif'],
-				arcade: ['Inter', 'system-ui', 'sans-serif']
+				arcade: ['Inter', 'system-ui', 'sans-serif'],
+				sketch: ['Caveat', 'cursive'],
+				hand: ['"Patrick Hand"', 'Caveat', 'cursive']
 			},
 			colors: {
 				// 3D gallery palette (matches the mockups)

@@ -1,4 +1,7 @@
-import RoverArt from "./RoverArt";
+import type { CSSProperties, ReactNode } from "react";
+
+// The title page: a crumpled sketchbook page with a cutout of me saying hello, and two ways in:
+// the simple (classic) site or the interactive 3D gallery.
 
 interface TitleScreenProps {
   /** True once the 3D world's code has downloaded. */
@@ -7,69 +10,194 @@ interface TitleScreenProps {
   onClassic: () => void;
 }
 
-const controls = [
-  { key: "WASD", action: "drive" },
-  { key: "E", action: "view exhibit" },
-  { key: "M", action: "map" },
-  { key: "Tab", action: "auto-drive to next room" },
-];
+const INK = "#2B2A33";
+const PAPER = "#F6F0E2";
+
+/** Hand-drawn looking border: uneven corner radii. */
+const sketchyBorder: CSSProperties = { borderRadius: "255px 18px 225px 18px / 18px 225px 18px 255px" };
+
+/** Paper creases: fractal noise lit from the side, laid over the page. */
+const Crumple = () => (
+  <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.7] mix-blend-multiply" aria-hidden="true">
+    <filter id="crumple">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="5" seed="7" />
+      <feDiffuseLighting lightingColor="#FFFFFF" surfaceScale="5">
+        <feDistantLight azimuth="45" elevation="42" />
+      </feDiffuseLighting>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#crumple)" />
+  </svg>
+);
+
+/** Spiral binding along the top edge of the sketchbook. */
+const Spiral = () => (
+  <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center gap-[2.2vw] overflow-hidden px-6" aria-hidden="true">
+    {Array.from({ length: 34 }, (_, i) => (
+      <div key={i} className="flex flex-col items-center">
+        <div className="h-5 w-2.5 rounded-b-full border-2 border-t-0 border-[#6B6A73] bg-transparent" />
+        <div className="-mt-1 h-2.5 w-2.5 rounded-full bg-[#3A3942]" />
+      </div>
+    ))}
+  </div>
+);
+
+const SpeechBubble = ({ children }: { children: ReactNode }) => (
+  <div className="relative w-[min(78vw,340px)] -rotate-2">
+    <svg viewBox="0 0 340 150" className="w-full" aria-hidden="true">
+      <path
+        d="M24 18 C 90 8, 250 6, 318 20 C 334 40, 334 92, 318 108 C 250 118, 170 116, 132 114 L 96 146 L 102 112 C 70 112, 34 112, 22 104 C 8 84, 8 38, 24 18 Z"
+        fill="#FFFFFF"
+        stroke={INK}
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+      />
+      <path d="M30 24 C 100 16, 240 14, 310 26" fill="none" stroke={INK} strokeWidth="1.2" opacity="0.35" />
+    </svg>
+    <p className="absolute inset-x-4 top-[14%] text-center font-sketch text-[clamp(30px,3.4vw,44px)] font-bold leading-none text-[#2B2A33]">
+      {children}
+    </p>
+  </div>
+);
+
+/** A strip of masking tape. */
+const Tape = ({ className }: { className: string }) => (
+  <div className={`absolute h-7 w-24 bg-[#F3E3A6]/80 shadow-sm ${className}`} style={{ clipPath: "polygon(3% 8%, 100% 0, 97% 92%, 0 100%)" }} aria-hidden="true" />
+);
+
+const Cutout = () => (
+  <div className="relative flex flex-col items-center">
+    <SpeechBubble>Welcome to my portfolio!</SpeechBubble>
+    <img
+      src="/photos/sid-cutout.png"
+      alt="Siddhant in a suit, smiling, hands in pockets"
+      className="relative -mt-3 h-[min(52vh,440px)] w-auto -rotate-3"
+      style={{
+        filter:
+          "drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff) drop-shadow(6px 10px 8px rgba(40,30,20,0.28))",
+      }}
+    />
+    <Tape className="bottom-[4%] left-1/2 -translate-x-[85%] rotate-[-18deg]" />
+    <Tape className="bottom-[6%] left-1/2 translate-x-[5%] rotate-[14deg]" />
+  </div>
+);
+
+const PageDoodle = () => (
+  <svg viewBox="0 0 64 64" className="h-14 w-14" aria-hidden="true">
+    <path d="M14 6 L42 6 L52 16 L52 58 L14 58 Z" fill="#FFFFFF" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+    <path d="M42 6 L42 16 L52 16" fill="none" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+    {[26, 34, 42, 50].map((y) => (
+      <path key={y} d={`M21 ${y} C 28 ${y - 1}, 36 ${y + 1}, 45 ${y}`} stroke={INK} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+    ))}
+  </svg>
+);
+
+const RoverDoodle = () => (
+  <svg viewBox="0 0 64 64" className="h-14 w-14" aria-hidden="true">
+    <path d="M32 6 L32 16" stroke={INK} strokeWidth="3" strokeLinecap="round" />
+    <circle cx="32" cy="6" r="4" fill="#7FF3D4" stroke={INK} strokeWidth="2.5" />
+    <path d="M10 18 C 24 15, 42 15, 54 18 L 55 44 C 40 46, 24 46, 9 44 Z" fill="#FF8A3D" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+    <rect x="20" y="24" width="24" height="12" rx="3" fill="#1B1F33" />
+    <circle cx="27" cy="30" r="2" fill="#7FF3D4" />
+    <circle cx="37" cy="30" r="2" fill="#7FF3D4" />
+    {[16, 48].map((x) => (
+      <circle key={x} cx={x} cy="50" r="7" fill={INK} stroke="#FFFFFF" strokeWidth="2" />
+    ))}
+  </svg>
+);
+
+const Choice = ({
+  title,
+  blurb,
+  note,
+  doodle,
+  tilt,
+  accent,
+  disabled,
+  onClick,
+}: {
+  title: string;
+  blurb: string;
+  note: string;
+  doodle: ReactNode;
+  tilt: string;
+  accent: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) => (
+  <button
+    onClick={onClick}
+    disabled={disabled}
+    className={`group relative flex w-full items-center gap-4 border-[3px] border-[#2B2A33] bg-white/90 px-5 py-4 text-left shadow-[4px_5px_0_rgba(43,42,51,0.85)] transition-transform ${tilt} enabled:hover:-translate-y-1 enabled:hover:rotate-0 disabled:cursor-wait disabled:opacity-70`}
+    style={sketchyBorder}
+  >
+    <span className="shrink-0 rounded-full p-1" style={{ background: accent }}>
+      {doodle}
+    </span>
+    <span className="flex flex-col">
+      <span className="font-sketch text-[clamp(28px,2.6vw,36px)] font-bold leading-none text-[#2B2A33]">{title}</span>
+      <span className="font-hand text-[clamp(17px,1.3vw,20px)] leading-snug text-[#4A4954]">{blurb}</span>
+      <span className="font-hand text-[15px] text-[#8A6A3A]">{note}</span>
+    </span>
+    <span className="ml-auto font-sketch text-4xl text-[#2B2A33] transition-transform group-enabled:group-hover:translate-x-1" aria-hidden="true">
+      →
+    </span>
+  </button>
+);
 
 const TitleScreen = ({ ready, onStart, onClassic }: TitleScreenProps) => (
-  <main className="relative flex min-h-screen flex-col overflow-hidden bg-arcade-void font-arcade text-white">
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center gap-12 px-8 py-16 lg:flex-row lg:justify-between">
-      <div className="flex max-w-xl flex-col gap-6">
-        <span className="text-[13px] font-bold tracking-[0.2em] text-arcade-peach">
-          THE SIDDHANT SRIVASTAVA COLLECTION
-        </span>
-        <h1 className="font-display text-5xl font-bold leading-[1.05] tracking-tight md:text-7xl">
-          Take the rover for a spin.
-        </h1>
-        <p className="text-lg leading-relaxed text-arcade-haze">
-          Drive through a gallery of themed rooms, one for each job, project and chapter of my story. Roll up to
-          any frame to read the details.
+  <main className="relative flex min-h-screen flex-col overflow-hidden text-[#2B2A33]" style={{ background: PAPER }}>
+    <Crumple />
+    <Spiral />
+    {/* Faint ruled lines and a margin, like a notebook page. */}
+    <div
+      className="pointer-events-none absolute inset-0 opacity-40"
+      style={{
+        backgroundImage:
+          "linear-gradient(to right, transparent 7.5%, rgba(217,87,122,0.45) 7.5%, rgba(217,87,122,0.45) calc(7.5% + 2px), transparent calc(7.5% + 2px)), repeating-linear-gradient(to bottom, transparent 0 39px, rgba(61,123,217,0.22) 39px 40px)",
+      }}
+      aria-hidden="true"
+    />
+
+    <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center gap-10 px-8 pb-10 pt-16 lg:flex-row lg:items-center lg:justify-between">
+      <Cutout />
+
+      <div className="flex w-full max-w-xl flex-col gap-6">
+        <div className="flex flex-col gap-1">
+          <h1 className="font-sketch text-[clamp(52px,6vw,84px)] font-bold leading-[0.9]">
+            Hi, I&apos;m Sid
+            <svg viewBox="0 0 260 18" className="mt-1 block w-[min(60vw,260px)]" aria-hidden="true">
+              <path d="M4 12 C 60 4, 140 16, 256 6" fill="none" stroke="#FF8A3D" strokeWidth="5" strokeLinecap="round" />
+            </svg>
+          </h1>
+          <p className="font-hand text-[clamp(19px,1.6vw,24px)] leading-snug text-[#4A4954]">
+            Software engineer, Georgia Tech CS. Pick how you&apos;d like to look around:
+          </p>
+        </div>
+
+        <Choice
+          title="The simple version"
+          blurb="A clean one-page portfolio. Quick to skim."
+          note="best on phones · 1 minute read"
+          doodle={<PageDoodle />}
+          tilt="-rotate-1"
+          accent="#BFE3F2"
+          onClick={onClassic}
+        />
+        <Choice
+          title="The interactive version"
+          blurb="Drive a little rover through a gallery of rooms: jobs, projects and more."
+          note={ready ? "WASD to drive · E to look · Tab auto-drives" : "sharpening the pencils… one sec"}
+          doodle={<RoverDoodle />}
+          tilt="rotate-1"
+          accent="#FFE0C2"
+          disabled={!ready}
+          onClick={onStart}
+        />
+        <p className="font-hand text-[15px] text-[#8A8894]" aria-live="polite">
+          {ready ? "Sound starts muted. You can switch versions any time." : "Loading the 3D gallery in the background…"}
         </p>
-
-        <div className="flex flex-wrap items-center gap-4">
-          <button
-            onClick={onStart}
-            disabled={!ready}
-            className="h-[60px] rounded-2xl border-[3px] border-arcade-ink bg-arcade-rover px-8 font-display text-xl font-bold text-arcade-ink shadow-[0_6px_0_#0F1222] transition-transform enabled:hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-60"
-          >
-            Start driving
-          </button>
-          <button
-            onClick={onClassic}
-            className="h-[60px] rounded-2xl border-[3px] border-white px-7 font-semibold text-white transition-colors hover:bg-white/10"
-          >
-            Classic site
-          </button>
-        </div>
-
-        <div className="flex w-full max-w-sm flex-col gap-2" aria-live="polite">
-          <div className="h-2.5 overflow-hidden rounded-full bg-arcade-slate">
-            <div
-              className={`h-full rounded-full bg-arcade-mint transition-all duration-700 ${ready ? "w-full" : "w-2/3 animate-pulse"}`}
-            />
-          </div>
-          <span className="text-[13px] text-arcade-haze">{ready ? "Rover charged. Ready to go!" : "Charging the rover…"}</span>
-        </div>
-      </div>
-
-      <div className="relative w-full max-w-md">
-        <div className="absolute inset-x-6 bottom-6 h-1/2 -skew-y-12 rounded-3xl bg-arcade-sand/90" aria-hidden="true" />
-        <RoverArt className="relative w-full drop-shadow-xl" />
       </div>
     </div>
-
-    <footer className="mx-auto flex w-full max-w-6xl flex-wrap gap-x-7 gap-y-3 px-8 pb-12 text-sm text-arcade-haze">
-      {controls.map(({ key, action }) => (
-        <span key={key} className="flex items-center gap-2">
-          <kbd className="rounded-md bg-white px-2 py-0.5 text-xs font-bold text-arcade-ink">{key}</kbd>
-          {action}
-        </span>
-      ))}
-      <span>Sound starts muted</span>
-    </footer>
   </main>
 );
 

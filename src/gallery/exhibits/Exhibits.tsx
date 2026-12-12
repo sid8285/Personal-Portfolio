@@ -48,7 +48,7 @@ const Board = ({ exhibit }: { exhibit: Exhibit }) => {
       </group>
       <group ref={glow} position={[0, 0.02, VIEWING_DISTANCE]} visible={false}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.2, 1.45, 48]} />
+          <ringGeometry args={[2.0, 2.4, 64]} />
           <meshBasicMaterial color={exhibit.accent} transparent opacity={0.85} />
         </mesh>
       </group>

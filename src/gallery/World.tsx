@@ -12,6 +12,7 @@ import Exhibits from "./exhibits/Exhibits";
 import RoomThemes from "./props/RoomThemes";
 import HallDecor from "./props/HallDecor";
 import LooseTech from "./props/LooseTech";
+import ContactLinks from "./props/ContactLinks";
 import RoomTracker from "./rooms/RoomTracker";
 import Hud from "./hud/Hud";
 
@@ -32,6 +33,7 @@ const World = () => (
             <RoomThemes />
             <HallDecor />
             <LooseTech />
+            <ContactLinks />
             <Rover position={START_POSITION} />
           </Physics>
         </Suspense>

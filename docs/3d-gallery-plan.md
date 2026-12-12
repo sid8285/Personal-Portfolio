@@ -162,3 +162,14 @@ same numbers, so the map is always correct.
 - Your photos: which pictures go in which rooms (grad gown in the Graduation Hall; others?).
 - Education details for the panel: focus areas/threads, coursework, activities.
 - The site's public URL (for `og:image` / `og:url` link previews) and where it's hosted.
+
+## Done 2026-12-12 (from the 2026-12-11 to-do list)
+
+- Garage: stylized rear-engine sports coupe on a turning display platform (no badges).
+- Hall carpet: Persian-style runner.
+- Bigger prompt zones: single-exhibit rooms prompt from just inside the door; bigger rings.
+- Mailroom: GitHub, Email and Résumé objects you drive up to and open with E.
+- Title page: crumpled sketchbook page with a cutout of Sid and two ways in.
+- Buzz and Cloud statues stay as original stand-ins (other people's characters).
+
+Next: milestone 6 (sound and touch) and 7 (polish, performance, deploy), above.

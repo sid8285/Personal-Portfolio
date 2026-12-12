@@ -520,81 +520,126 @@ const LeaningPhoto = ({ photo }: { photo: (typeof hallPhotos)[number] }) => {
 // ---------------------------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------------------------
-// Carpet runner down the middle of the hall: a repeating tile of diamonds, chevrons and stars.
+// Persian-style carpet runner down the middle of the hall: a repeating medallion tile.
 // ---------------------------------------------------------------------------------------------
 
-const CARPET = { width: 3.4, tile: 3.4 };
+const CARPET = { width: 3.4, tile: 5.4 };
 
-const carpetTile: Draw = (ctx, w, h) => {
-  ctx.fillStyle = "#2E2350";
-  ctx.fillRect(0, 0, w, h);
-  // Gold borders along both edges.
-  ctx.fillStyle = "#E3B23C";
-  ctx.fillRect(0, 0, w * 0.06, h);
-  ctx.fillRect(w * 0.94, 0, w * 0.06, h);
-  ctx.fillStyle = "#FF8A3D";
-  ctx.fillRect(w * 0.08, 0, w * 0.015, h);
-  ctx.fillRect(w * 0.905, 0, w * 0.015, h);
-  // Chevron bands at the tile's ends (they meet to form diamonds between tiles).
-  ctx.fillStyle = "#7FF3D4";
-  [0, h].forEach((y) => {
+const RUG = { field: "#8E1F2B", deep: "#5E1219", navy: "#1E2A4A", ivory: "#F1E4C8", gold: "#D9A441", teal: "#2E6E6A" };
+
+/** A small four-petal flower. */
+const rosette = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, petal: string, centre: string) => {
+  ctx.fillStyle = petal;
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
     ctx.beginPath();
-    ctx.moveTo(w * 0.15, y);
-    ctx.lineTo(w * 0.5, y + (y ? -1 : 1) * h * 0.14);
-    ctx.lineTo(w * 0.85, y);
-    ctx.lineTo(w * 0.85, y + (y ? -1 : 1) * h * 0.05);
-    ctx.lineTo(w * 0.5, y + (y ? -1 : 1) * h * 0.19);
-    ctx.lineTo(w * 0.15, y + (y ? -1 : 1) * h * 0.05);
+    ctx.ellipse(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.5, r * 0.28, a, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = centre;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.25, 0, Math.PI * 2);
+  ctx.fill();
+};
+
+/** A lobed, many-pointed medallion made of layered stars and rings. */
+const medallion = (ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) => {
+  const star = (radius: number, points: number, inner: number, colour: string, turn = 0) => {
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    for (let i = 0; i < points * 2; i++) {
+      const a = (i / (points * 2)) * Math.PI * 2 + turn;
+      const rr = i % 2 === 0 ? radius : radius * inner;
+      ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 1.35);
+    }
     ctx.closePath();
     ctx.fill();
-  });
-  // Big centre diamond with a star.
-  const cx = w / 2;
-  const cy = h / 2;
-  ctx.fillStyle = "#D9577A";
+  };
+  star(r, 16, 0.86, RUG.ivory);
+  star(r * 0.9, 16, 0.86, RUG.navy, Math.PI / 16);
+  star(r * 0.72, 8, 0.78, RUG.gold);
+  star(r * 0.62, 8, 0.78, RUG.deep, Math.PI / 8);
+  ctx.fillStyle = RUG.ivory;
   ctx.beginPath();
-  ctx.moveTo(cx, cy - h * 0.26);
-  ctx.lineTo(cx + w * 0.3, cy);
-  ctx.lineTo(cx, cy + h * 0.26);
-  ctx.lineTo(cx - w * 0.3, cy);
-  ctx.closePath();
+  ctx.ellipse(cx, cy, r * 0.34, r * 0.46, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "#2E2350";
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - h * 0.18);
-  ctx.lineTo(cx + w * 0.2, cy);
-  ctx.lineTo(cx, cy + h * 0.18);
-  ctx.lineTo(cx - w * 0.2, cy);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "#E3B23C";
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    const r = i % 2 === 0 ? w * 0.11 : w * 0.045;
-    ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-  }
-  ctx.fill();
-  // Small dots in the corners.
-  ctx.fillStyle = "#7FF3D4";
-  [
-    [0.25, 0.3],
-    [0.75, 0.3],
-    [0.25, 0.7],
-    [0.75, 0.7],
-  ].forEach(([x, y]) => {
+  rosette(ctx, cx, cy, r * 0.3, RUG.field, RUG.gold);
+  // Pendants above and below the medallion.
+  [-1, 1].forEach((s) => {
+    ctx.fillStyle = RUG.navy;
     ctx.beginPath();
-    ctx.arc(w * x, h * y, w * 0.025, 0, Math.PI * 2);
+    ctx.moveTo(cx, cy + s * r * 1.6);
+    ctx.lineTo(cx + r * 0.16, cy + s * r * 1.32);
+    ctx.lineTo(cx, cy + s * r * 1.2);
+    ctx.lineTo(cx - r * 0.16, cy + s * r * 1.32);
     ctx.fill();
+    rosette(ctx, cx, cy + s * r * 1.75, r * 0.16, RUG.ivory, RUG.gold);
   });
 };
+
+/**
+ * One repeat of a Persian-style runner: red field with a central medallion, corner flowers and a
+ * navy border band down both sides with a running vine of rosettes.
+ */
+const carpetTile: Draw = (ctx, w, h) => {
+  ctx.fillStyle = RUG.field;
+  ctx.fillRect(0, 0, w, h);
+  // Fine field texture.
+  ctx.fillStyle = "rgba(0,0,0,0.06)";
+  for (let y = 0; y < h; y += 6) ctx.fillRect(0, y, w, 2);
+
+  // Side borders: guard stripes, a navy band with a vine, then more guards.
+  const band = w * 0.15;
+  [0, w - band].forEach((x0) => {
+    ctx.fillStyle = RUG.ivory;
+    ctx.fillRect(x0, 0, band, h);
+    ctx.fillStyle = RUG.navy;
+    ctx.fillRect(x0 + band * 0.12, 0, band * 0.76, h);
+    ctx.fillStyle = RUG.gold;
+    ctx.fillRect(x0 + band * 0.12, 0, band * 0.04, h);
+    ctx.fillRect(x0 + band * 0.84, 0, band * 0.04, h);
+    const vx = x0 + band / 2;
+    ctx.strokeStyle = RUG.teal;
+    ctx.lineWidth = w * 0.008;
+    ctx.beginPath();
+    for (let y = 0; y <= h; y += 4) ctx.lineTo(vx + Math.sin((y / h) * Math.PI * 4) * band * 0.18, y);
+    ctx.stroke();
+    for (let k = 0; k < 4; k++) {
+      const y = (h * (k + 0.5)) / 4;
+      rosette(ctx, vx + Math.sin(((k + 0.5) / 4) * Math.PI * 4) * band * 0.18, y, band * 0.26, k % 2 ? RUG.ivory : "#D9577A", RUG.gold);
+    }
+  });
+  // Thin red guard line just inside the border.
+  ctx.fillStyle = RUG.deep;
+  ctx.fillRect(band, 0, w * 0.015, h);
+  ctx.fillRect(w - band - w * 0.015, 0, w * 0.015, h);
+
+  // Medallion in the middle, small flowers scattered around it.
+  medallion(ctx, w / 2, h / 2, w * 0.2);
+  [
+    [0.27, 0.12],
+    [0.73, 0.12],
+    [0.27, 0.88],
+    [0.73, 0.88],
+    [0.25, 0.5],
+    [0.75, 0.5],
+  ].forEach(([x, y], i) => rosette(ctx, w * x, h * y, w * 0.045, i % 2 ? RUG.gold : RUG.ivory, RUG.navy));
+};
+
+/** Tassel fringe for the ends of the runner. */
+const fringeDraw: Draw = (ctx, w, h) => {
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = PAPER_FRINGE;
+  for (let x = 2; x < w; x += 6) ctx.fillRect(x, 0, 3, h * (0.75 + ((x * 7) % 5) * 0.05));
+};
+const PAPER_FRINGE = "#EDE2C8";
 
 const Carpet = () => {
   const start = lobbyRect.maxZ - 7.2; // just past the start pad
   const end = hallRect.minZ + 0.6;
   const length = start - end;
   const texture = useMemo(() => {
-    const t = createCanvasTexture(256, 256, carpetTile);
+    const t = createCanvasTexture(512, 512 * (CARPET.tile / CARPET.width), carpetTile);
     t.wrapS = RepeatWrapping;
     t.wrapT = RepeatWrapping;
     t.repeat.set(1, length / CARPET.tile);
@@ -602,10 +647,15 @@ const Carpet = () => {
     return t;
   }, [length]);
   return (
-    <mesh position={[0, 0.008, (start + end) / 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-      <planeGeometry args={[CARPET.width, length]} />
-      <meshStandardMaterial map={texture} roughness={1} />
-    </mesh>
+    <>
+      <mesh position={[0, 0.008, (start + end) / 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[CARPET.width, length]} />
+        <meshStandardMaterial map={texture} roughness={1} />
+      </mesh>
+      {[start + 0.15, end - 0.15].map((z, i) => (
+        <Picture key={z} draw={fringeDraw} size={[CARPET.width, 0.3]} position={[0, 0.009, z]} rotation={[-Math.PI / 2, 0, i ? Math.PI : 0]} pixels={128} />
+      ))}
+    </>
   );
 };
 

@@ -5,6 +5,7 @@ import { useGalleryStore } from "../store";
 import MapView from "./MapView";
 import ExhibitPanel from "./ExhibitPanel";
 import { exhibitById } from "../exhibitLayout";
+import { interactableById } from "../interactables";
 import { autopilotRoomName, startAutopilot, stopAutopilot } from "../player/autopilot";
 import { playerState } from "../player/playerState";
 import { HUD_FONT_SIZE } from "./scale";
@@ -43,7 +44,9 @@ const Hud = () => {
   const roomId = useGalleryStore((state) => state.roomId);
   const visited = useGalleryStore((state) => state.visited);
   const mapOpen = useGalleryStore((state) => state.mapOpen);
-  const near = exhibitById(useGalleryStore((state) => state.nearExhibit));
+  const nearId = useGalleryStore((state) => state.nearExhibit);
+  const near = exhibitById(nearId);
+  const link = interactableById(nearId);
   const open = exhibitById(useGalleryStore((state) => state.openExhibit));
   const autopilotRoom = useGalleryStore((state) => state.autopilotRoom);
   const visitedRooms = visited.filter((id) => rooms.some((room) => room.id === id));
@@ -62,7 +65,9 @@ const Hud = () => {
           if (store.openExhibit) store.closePanel();
           else if (store.nearExhibit) {
             stopAutopilot();
-            store.openPanel(store.nearExhibit);
+            const target = interactableById(store.nearExhibit);
+            if (target) target.run();
+            else store.openPanel(store.nearExhibit);
           }
           break;
         case "Tab":
@@ -126,7 +131,7 @@ const Hud = () => {
       )}
 
       {/* Prompts: what E does here, or where auto-drive is heading. */}
-      {!open && (autopilotRoom || near) && (
+      {!open && (autopilotRoom || near || link) && (
         <div className="absolute bottom-[5.2em] left-1/2 -translate-x-1/2 animate-in fade-in slide-in-from-bottom-2 duration-200">
           {autopilotRoom ? (
             <div className="rounded-[0.9em] border-2 border-arcade-ink bg-arcade-ink px-[1.1em] py-[0.6em] font-arcade text-[0.95em] text-white shadow-[0_0.25em_0_#000]">
@@ -137,15 +142,15 @@ const Hud = () => {
             <div className="flex items-center gap-[0.8em] rounded-[1em] border-[3px] border-arcade-ink bg-white px-[1.2em] py-[0.7em] font-arcade text-[1.45em] shadow-[0_0.22em_0_#1B1F33]">
               <kbd
                 className="animate-pulse rounded-[0.4em] border-2 border-arcade-ink px-[0.6em] py-[0.05em] font-display text-[1.15em] font-bold text-white"
-                style={{ background: near.accent }}
+                style={{ background: (link ?? near)?.accent }}
               >
                 E
               </kbd>
               <span className="flex flex-col leading-tight text-arcade-ink">
                 <span>
-                  View <b>{near.title}</b>
+                  {link ? link.verb : "View"} <b>{(link ?? near)?.title}</b>
                 </span>
-                <span className="text-[0.62em] text-arcade-ink/60">Press E to learn more</span>
+                <span className="text-[0.62em] text-arcade-ink/60">{link ? `Press E · ${link.hint}` : "Press E to learn more"}</span>
               </span>
             </div>
           )}
