@@ -1366,7 +1366,10 @@ const Garage = ({ room }: { room: PlacedRoom }) => {
       {/* Clutter in the corners: tyres and drums at the front, a workbench and a parked car at the back. */}
       {[-1, 1].map((side) => (
         <group key={side}>
-          {[0.16, 0.48, 0.8].map((y) => (
+          {/* The front-left corner holds the show car, so tyres and drums stay on the right. */}
+          {side === 1 && (
+            <>
+              {[0.16, 0.48, 0.8].map((y) => (
             <Tire key={y} position={[side * (hw - 1.2), y, hd - 1.5]} />
           ))}
           <Tire position={[side * (hw - 2.4), 0.16, hd - 1.2]} />
@@ -1374,6 +1377,8 @@ const Garage = ({ room }: { room: PlacedRoom }) => {
           <Cylinder radius={0.35} height={0.95} position={[side * (hw - 1), 0.48, hd - 3.6]} color="#D94A3D" solid />
           <Cylinder radius={0.35} height={0.95} position={[side * (hw - 1.8), 0.48, hd - 3.9]} color="#3D7BD9" solid />
           <Cylinder radius={0.35} height={0.95} position={[side * (hw - 1), 0.48, hd - 4.5]} color="#F2C230" solid />
+            </>
+          )}
           <Block size={[0.6, 1.0, 3.0]} position={[side * (hw - 0.4), 0.5, -8]} color="#B98552" solid />
           {[0.3, 0.7].map((y) =>
             [-9, -8.2, -7.4].map((pz, i) => (
@@ -1417,10 +1422,9 @@ const Garage = ({ room }: { room: PlacedRoom }) => {
         position={[16, 1.75, -hd + 0.02]}
         glow
       />
-      <SportsCarDisplay position={[-15.5, 0, -7.2]} rotation={0.6} />
+      <SportsCarDisplay position={[-15.6, 0, 6.6]} scale={1.45} />
       <Plant position={[hw - 1, 0, -hd + 1]} />
       <Plant position={[-hw + 1, 0, -hd + 1]} />
-      <Plant position={[-hw + 1, 0, 4.5]} />
       <Plant position={[hw - 1, 0, 4.5]} />
     </>
   );

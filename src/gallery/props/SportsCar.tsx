@@ -58,21 +58,23 @@ const Coupe = () => (
   </group>
 );
 
-export const SportsCarDisplay = ({ position, rotation = 0 }: { position: V3; rotation?: number }) => {
+export const SportsCarDisplay = ({ position, scale = 1 }: { position: V3; scale?: number }) => {
   const spin = useRef<Group>(null);
   useFrame((_, delta) => {
     if (spin.current) spin.current.rotation.y += delta * 0.25;
   });
   return (
-    <group position={position} rotation={[0, rotation, 0]}>
+    <group position={position}>
+      <group scale={scale}>
       <Cylinder radius={2.6} height={0.14} position={[0, 0.07, 0]} color="#2B2F3F" segments={48} />
       <Cylinder radius={2.45} height={0.02} position={[0, 0.15, 0]} color="#9AA3B5" segments={48} outline={false} />
       <CylinderCollider args={[0.7, 2.6]} position={[0, 0.7, 0]} />
       <group ref={spin} position={[0, 0.16, 0]}>
         <Coupe />
       </group>
-      {/* Stanchion sign in front of the platform. */}
-      <group position={[0, 0, 3.0]}>
+      </group>
+      {/* Stanchion sign beside the platform, on the room side, facing the camera. */}
+      <group position={[2.6 * scale + 0.7, 0, -0.6]}>
         <Cylinder radius={0.04} height={0.9} position={[0, 0.45, 0]} color={INK} outline={false} />
         <Picture
           draw={(ctx, w, h) => {

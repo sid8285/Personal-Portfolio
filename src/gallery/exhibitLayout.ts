@@ -208,7 +208,11 @@ function build() {
           accent: def.accent,
           ...piece.card,
           placement,
-          standPoint: { x: x + facing[0] * VIEWING_DISTANCE, z: z + facing[1] * VIEWING_DISTANCE },
+          // A room with one board parks you in its middle; shared rooms park you in front of each.
+          standPoint:
+            cards.length === 1
+              ? { x: (room.rect.minX + room.rect.maxX) / 2, z: (room.rect.minZ + room.rect.maxZ) / 2 }
+              : { x: x + facing[0] * VIEWING_DISTANCE, z: z + facing[1] * VIEWING_DISTANCE },
         });
       } else {
         photos.push({ id, roomId: def.id, accent: def.accent, photo: piece.photo, placement });

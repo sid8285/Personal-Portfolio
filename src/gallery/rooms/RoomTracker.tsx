@@ -8,7 +8,7 @@ import { useGalleryStore } from "../store";
 // How close counts as "at" an exhibit, measured from its viewing spot. In a room with a single
 // exhibit the prompt shows from just inside the doorway; where several share a room (the Garage)
 // each bay gets its own zone.
-const SINGLE_EXHIBIT_REACH = 8.6;
+const SINGLE_EXHIBIT_REACH = 5.6;
 const SHARED_ROOM_REACH = 4.6;
 
 const exhibitsPerRoom = exhibits.reduce<Record<string, number>>((counts, e) => {

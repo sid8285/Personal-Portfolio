@@ -64,20 +64,23 @@ const Tape = ({ className }: { className: string }) => (
   <div className={`absolute h-7 w-24 bg-[#F3E3A6]/80 shadow-sm ${className}`} style={{ clipPath: "polygon(3% 8%, 100% 0, 97% 92%, 0 100%)" }} aria-hidden="true" />
 );
 
+// The bubble's tail sits 28% along it; the head is 45% across the photo. Line them up.
 const Cutout = () => (
-  <div className="relative flex flex-col items-center">
-    <SpeechBubble>Welcome to my portfolio!</SpeechBubble>
+  <div className="relative mt-[min(18vh,150px)] inline-block">
+    <div className="absolute bottom-[calc(100%-1.25rem)] z-10" style={{ left: "calc(45% - min(21.8vw, 95px))" }}>
+      <SpeechBubble>Welcome to my portfolio!</SpeechBubble>
+    </div>
     <img
       src="/photos/sid-cutout.png"
-      alt="Siddhant in a suit, smiling, hands in pockets"
-      className="relative -mt-3 h-[min(52vh,440px)] w-auto -rotate-3"
+      alt="Siddhant in a suit, smiling"
+      className="relative block h-[min(60vh,540px)] w-auto -rotate-2"
       style={{
         filter:
           "drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff) drop-shadow(6px 10px 8px rgba(40,30,20,0.28))",
       }}
     />
-    <Tape className="bottom-[4%] left-1/2 -translate-x-[85%] rotate-[-18deg]" />
-    <Tape className="bottom-[6%] left-1/2 translate-x-[5%] rotate-[14deg]" />
+    <Tape className="bottom-[2%] left-[8%] rotate-[-14deg]" />
+    <Tape className="bottom-[3%] right-[6%] rotate-[12deg]" />
   </div>
 );
 

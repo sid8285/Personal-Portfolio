@@ -28,6 +28,13 @@ const Board = ({ exhibit }: { exhibit: Exhibit }) => {
   });
 
   return (
+    <>
+    <group ref={glow} position={[exhibit.standPoint.x, 0.02, exhibit.standPoint.z]} visible={false}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[2.0, 2.4, 64]} />
+        <meshBasicMaterial color={exhibit.accent} transparent opacity={0.85} />
+      </mesh>
+    </group>
     <group position={[x, 0, z]} rotation={[0, rotationY, 0]}>
       {[-1, 1].map((side) => (
         <mesh key={side} position={[side * (BOARD.width / 2 - 0.35), BOARD.lift / 2 + 0.3, -0.35]} castShadow>
@@ -46,13 +53,8 @@ const Board = ({ exhibit }: { exhibit: Exhibit }) => {
           <meshBasicMaterial map={texture} toneMapped={false} />
         </mesh>
       </group>
-      <group ref={glow} position={[0, 0.02, VIEWING_DISTANCE]} visible={false}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[2.0, 2.4, 64]} />
-          <meshBasicMaterial color={exhibit.accent} transparent opacity={0.85} />
-        </mesh>
-      </group>
     </group>
+    </>
   );
 };
 
