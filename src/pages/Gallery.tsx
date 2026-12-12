@@ -4,7 +4,7 @@ import TitleScreen from "@/gallery/hud/TitleScreen";
 import { HUD_FONT_SIZE } from "@/gallery/hud/scale";
 import { canOverride, checkGallerySupport } from "@/gallery/deviceCheck";
 import { getViewPreference, setViewPreference } from "@/gallery/viewPreference";
-import { setSoundOn, soundWanted } from "@/gallery/sound";
+import { setSoundOn, soundStarted, soundWanted } from "@/gallery/sound";
 import { useGalleryStore } from "@/gallery/store";
 
 // The 3D world is its own chunk so the classic site never downloads it.
@@ -26,6 +26,21 @@ const Gallery = () => {
   const [worldReady, setWorldReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [started, setStarted] = useState(false);
+
+  // Sound belongs to the gallery: it stops when you leave for the classic page and comes back
+  // when you return (if it was playing before and you haven't muted it). Neither changes the
+  // remembered on/off choice.
+  useEffect(() => {
+    if (useClassic) return;
+    if (soundStarted() && soundWanted()) {
+      setSoundOn(true);
+      useGalleryStore.getState().setMuted(false);
+    }
+    return () => {
+      setSoundOn(false);
+      useGalleryStore.getState().setMuted(true);
+    };
+  }, [useClassic]);
 
   useEffect(() => {
     if (useClassic) return;

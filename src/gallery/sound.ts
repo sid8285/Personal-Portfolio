@@ -47,6 +47,9 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
+/** Whether sound has been started on this page visit (so it can resume without a new click). */
+export const soundStarted = () => ctx !== null;
+
 /** Turn sound on or off. Turning it on must happen inside a click or key handler. */
 export function setSoundOn(on: boolean) {
   enabled = on || enabled; // once created, keep the context; just fade it
