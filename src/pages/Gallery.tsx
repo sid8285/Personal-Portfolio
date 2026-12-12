@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import TitleScreen from "@/gallery/hud/TitleScreen";
-import { HUD_FONT_SIZE } from "@/gallery/hud/scale";
+import { HUD_FONT_SIZE, SAFE_AREA } from "@/gallery/hud/scale";
+import { isTouchDevice } from "@/gallery/player/touchInput";
 import { canOverride, checkGallerySupport } from "@/gallery/deviceCheck";
 import { getViewPreference, setViewPreference } from "@/gallery/viewPreference";
 import { setSoundOn, soundStarted, soundWanted } from "@/gallery/sound";
@@ -26,6 +27,19 @@ const Gallery = () => {
   const [worldReady, setWorldReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [started, setStarted] = useState(false);
+  const overlayOpen = useGalleryStore((state) => state.openExhibit !== null || state.openPhoto !== null || state.mapOpen);
+  const touch = isTouchDevice();
+
+  // While the gallery is up, the page colour behind it (what phone browsers tint their bars and
+  // overscroll with) matches the 3D view's background.
+  useEffect(() => {
+    if (!started) return;
+    const previous = document.documentElement.style.backgroundColor;
+    document.documentElement.style.backgroundColor = "#232842";
+    return () => {
+      document.documentElement.style.backgroundColor = previous;
+    };
+  }, [started]);
 
   // Sound belongs to the gallery: it stops when you leave for the classic page and comes back
   // when you return (if it was playing before and you haven't muted it). Neither changes the
@@ -90,13 +104,16 @@ const Gallery = () => {
       <Suspense fallback={null}>
         <World />
       </Suspense>
-      <button
-        onClick={goClassic}
-        style={{ fontSize: HUD_FONT_SIZE }}
-        className="absolute bottom-[1.4em] right-[1.6em] h-[2.6em] rounded-[0.75em] border-[3px] border-arcade-ink bg-white px-[1.2em] text-[0.9em] font-semibold text-arcade-ink shadow-[0_0.25em_0_#1B1F33] transition-transform hover:-translate-y-0.5"
-      >
-        Classic site
-      </button>
+      {/* Bottom right on computers; on phones it sits under the sound button, out of the controls' way. */}
+      <div className="pointer-events-none absolute" style={{ fontSize: HUD_FONT_SIZE, ...SAFE_AREA }}>
+        <button
+          hidden={touch && overlayOpen}
+          onClick={goClassic}
+          className={`pointer-events-auto absolute rounded-[0.75em] border-[3px] border-arcade-ink bg-white font-semibold text-arcade-ink shadow-[0_0.25em_0_#1B1F33] transition-transform hover:-translate-y-0.5 ${touch ? "right-[1.75em] top-[16.9em] h-[2.4em] px-[0.8em] text-[0.8em]" : "bottom-[1.4em] right-[1.6em] h-[2.6em] px-[1.2em] text-[0.9em]"}`}
+        >
+          Classic site
+        </button>
+      </div>
     </div>
   );
 };

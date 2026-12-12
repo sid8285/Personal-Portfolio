@@ -57,7 +57,8 @@ const SpeechBubble = ({ children }: { children: ReactNode }) => (
       />
       <path d="M30 24 C 100 16, 240 14, 310 26" fill="none" stroke={INK} strokeWidth="1.2" opacity="0.35" />
     </svg>
-    <p className="absolute inset-x-4 top-[14%] text-center font-sketch text-[clamp(22px,3.4vw,44px)] font-bold leading-none text-[#2B2A33]">
+    {/* Centred in the bubble's body (y 18–114 of the 150-unit drawing), not counting the tail. */}
+    <p className="absolute inset-x-[7%] top-[12%] flex h-[64%] items-center justify-center text-center font-sketch text-[clamp(22px,3.4vw,44px)] font-bold leading-none text-[#2B2A33]">
       {children}
     </p>
   </div>
@@ -168,10 +169,11 @@ const TitleScreen = ({ ready, failed, onStart, onClassic }: TitleScreenProps) =>
       <Cutout />
 
       <div className="flex w-full max-w-xl flex-col gap-6">
-        <div className="flex flex-col gap-1">
+        {/* Centred under the cutout on narrow screens; left-aligned beside it on wide ones. */}
+        <div className="flex flex-col gap-1 text-center lg:text-left">
           <h1 className="font-sketch text-[clamp(52px,6vw,84px)] font-bold leading-[0.9]">
             Hi, I&apos;m Sid
-            <svg viewBox="0 0 260 18" className="mt-1 block w-[min(60vw,260px)]" aria-hidden="true">
+            <svg viewBox="0 0 260 18" className="mx-auto mt-1 block w-[min(60vw,260px)] lg:mx-0" aria-hidden="true">
               <path d="M4 12 C 60 4, 140 16, 256 6" fill="none" stroke="#FF8A3D" strokeWidth="5" strokeLinecap="round" />
             </svg>
           </h1>

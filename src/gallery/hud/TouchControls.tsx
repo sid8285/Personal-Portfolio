@@ -78,30 +78,28 @@ const RoundButton = ({ label, onPress, accent = "#FFFFFF", big, children }: { la
       event.preventDefault();
       onPress();
     }}
-    className={`pointer-events-auto flex touch-none select-none flex-col items-center justify-center rounded-full border-[3px] border-arcade-ink font-arcade font-bold text-arcade-ink shadow-[0_0.22em_0_#1B1F33] active:translate-y-[0.1em] ${big ? "h-[5.4em] w-[5.4em] text-[1em]" : "h-[3.6em] w-[3.6em] text-[0.72em]"}`}
+    className={`pointer-events-auto flex touch-none select-none flex-col items-center justify-center rounded-full border-[3px] border-arcade-ink font-arcade font-bold text-arcade-ink shadow-[0_0.22em_0_#1B1F33] active:translate-y-[0.1em] ${big ? "h-[6em] w-[6em]" : "h-[3.8em] w-[3.8em]"}`}
     style={{ background: accent }}
   >
-    {children}
+    <span className={big ? "text-[1.1em]" : "text-[0.85em]"}>{children}</span>
   </button>
 );
 
-// Hidden while a panel or photo is up: those have their own close buttons.
+// Hidden while a panel, photo or the map is up: those have their own close buttons.
 const TouchControls = ({ actionLabel, actionAccent }: { actionLabel: string | null; actionAccent?: string }) => {
-  const panelOpen = useGalleryStore((state) => state.openExhibit !== null || state.openPhoto !== null);
+  const panelOpen = useGalleryStore((state) => state.openExhibit !== null || state.openPhoto !== null || state.mapOpen);
   if (panelOpen) return null;
   return (
     <>
       <Joystick />
-      <div className="absolute bottom-[5.2em] right-[1.6em] flex items-end gap-[0.8em]">
-        <div className="flex flex-col gap-[0.6em]">
+      {/* Bottom right, level with the joystick. The minimap is the map button. */}
+      <div className="absolute bottom-[1.6em] right-[1.6em] flex items-end gap-[0.8em]">
+        <div className="flex flex-col gap-[0.7em]">
           <RoundButton label="Backflip" onPress={doTrick}>
             Trick
           </RoundButton>
           <RoundButton label="Walk to the next room" onPress={nextRoom}>
             Next
-          </RoundButton>
-          <RoundButton label="Map" onPress={() => useGalleryStore.getState().toggleMap()}>
-            Map
           </RoundButton>
         </div>
         {actionLabel && (

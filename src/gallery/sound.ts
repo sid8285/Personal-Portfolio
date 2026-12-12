@@ -36,6 +36,10 @@ function audio(): AudioContext | null {
   if (!ctx) {
     const Context = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Context) return null;
+    // iPhones treat Web Audio as "ambient" by default, which the ring/silent switch mutes. Music
+    // the visitor turned on should play like a video does, so ask for playback (Safari 16.4+).
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = "playback";
     ctx = new Context();
     master = ctx.createGain();
     master.gain.value = 0;
@@ -55,7 +59,12 @@ export function setSoundOn(on: boolean) {
   enabled = on || enabled; // once created, keep the context; just fade it
   const c = audio();
   if (!c || !master) return;
-  if (on) void c.resume();
+  if (on) {
+    void c.resume();
+    // Phones only let a page start audio during a tap, so the music starts here, not a frame later.
+    if (music) startMusic(c);
+    keepAwake();
+  }
   master.gain.setTargetAtTime(on ? VOLUME : 0, c.currentTime, 0.08);
   enabled = on;
   if (track) {
@@ -161,6 +170,21 @@ export const roomIndex = (roomId: string) => rooms.findIndex((room) => room.id =
 
 /** Your own track (src/data/music.ts), looped under everything else; replaces the synth pad. */
 let track: HTMLAudioElement | null = null;
+
+// iOS suspends ("interrupts") the audio when the visitor switches apps or locks the phone, and
+// only a tap may restart it; so the next tap on the page does.
+let wakeListening = false;
+function keepAwake() {
+  if (wakeListening) return;
+  wakeListening = true;
+  const wake = () => {
+    if (!enabled || !ctx) return;
+    if (ctx.state !== "running") void ctx.resume();
+    if (track?.paused) void track.play().catch(() => {});
+  };
+  window.addEventListener("pointerdown", wake, true);
+  window.addEventListener("keydown", wake, true);
+}
 
 function startMusic(c: AudioContext) {
   if (track || !music || !master) return;
