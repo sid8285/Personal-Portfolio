@@ -43,8 +43,14 @@ const Puppy = () => {
     });
     const time = state.clock.elapsedTime;
     if (body.current) body.current.position.y = Math.abs(Math.sin(phase.current)) * 0.05 * moving;
+    // Each bark snaps the head up and lets it fall back.
+    const now = performance.now() / 1000;
+    const woof = playerState.barkTimes.reduce((most, start) => {
+      const age = now - start;
+      return age < 0 || age > 0.3 ? most : Math.max(most, age < 0.04 ? age / 0.04 : 1 - (age - 0.04) / 0.26);
+    }, 0);
     if (head.current) {
-      head.current.rotation.x = Math.sin(phase.current * 2) * 0.05 * moving;
+      head.current.rotation.x = Math.sin(phase.current * 2) * 0.05 * moving + woof * 0.32;
       head.current.rotation.z = (1 - moving) * Math.sin(time * 0.9) * 0.12; // curious head tilt
     }
     if (tail.current) tail.current.rotation.z = Math.sin(time * (moving > 0.2 ? 14 : 9)) * 0.55;

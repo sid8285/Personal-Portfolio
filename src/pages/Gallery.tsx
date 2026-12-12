@@ -50,7 +50,7 @@ const Gallery = () => {
         ready={worldReady}
         onStart={() => {
           setViewPreference("gallery");
-          // This click counts as the gesture browsers need, so sound can resume if it was on last time.
+          // This click counts as the gesture browsers need, so sound starts here unless turned off before.
           if (soundWanted()) {
             setSoundOn(true);
             useGalleryStore.getState().setMuted(false);

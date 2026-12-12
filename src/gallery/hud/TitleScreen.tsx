@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { music } from "@/data/music";
 import { isTouchDevice } from "../player/touchInput";
 
 // The title page: a crumpled sketchbook page with a cutout of me saying hello, and two ways in:
@@ -197,8 +198,9 @@ const TitleScreen = ({ ready, onStart, onClassic }: TitleScreenProps) => (
           onClick={onStart}
         />
         <p className="font-hand text-[15px] text-[#8A8894]" aria-live="polite">
-          {ready ? "Sound starts muted. You can switch versions any time." : "Loading the 3D gallery in the background…"}
+          {ready ? "Sound on (N or the speaker button mutes it). You can switch versions any time." : "Loading the 3D gallery in the background…"}
         </p>
+        {music?.credit && <p className="font-hand text-[13px] text-[#A3A1AC]">Music: {music.credit}</p>}
       </div>
     </div>
   </main>

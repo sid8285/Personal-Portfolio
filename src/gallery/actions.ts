@@ -1,7 +1,7 @@
 import { interactableById } from "./interactables";
 import { startAutopilot, stopAutopilot } from "./player/autopilot";
 import { playerState } from "./player/playerState";
-import { playCue, rememberSound, setSoundOn } from "./sound";
+import { barkPattern, playBarks, playCue, rememberSound, setSoundOn } from "./sound";
 import { useGalleryStore } from "./store";
 
 // What the keys (and the touch buttons, which call the same functions) do.
@@ -43,4 +43,10 @@ export function toggleSound() {
   store.setMuted(!on);
 }
 
-export const bark = () => playCue("bark");
+/** B, the Woof button, and now and then on his own: the puppy barks (and lifts his head). */
+export function bark() {
+  const offsets = barkPattern();
+  const now = performance.now() / 1000;
+  playerState.barkTimes = offsets.map((at) => now + at);
+  if (!useGalleryStore.getState().muted) playBarks(offsets);
+}

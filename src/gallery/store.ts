@@ -22,7 +22,7 @@ interface GalleryState {
   openPhoto: ViewedPhoto | null;
   showPhoto: (photo: ViewedPhoto) => void;
   closePhoto: () => void;
-  /** Sound is off until the visitor turns it on (remembered between visits). */
+  /** Sound starts on after Enter unless the visitor turned it off last time (remembered). */
   muted: boolean;
   setMuted: (muted: boolean) => void;
   /** The room Tab's auto-drive is heading to. */
