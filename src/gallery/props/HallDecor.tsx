@@ -7,7 +7,7 @@ import { hallRect, lobbyRect, placedRooms } from "../layout";
 import { BODY_FONT, createCanvasTexture, DISPLAY_FONT, INK, type Draw } from "./canvas";
 import { Ball, Block, Cone, Cylinder, Picture, Poster, Props, type V3 } from "./parts";
 import { Bench, Plant } from "./common";
-import { HeroFigure } from "./figures";
+import { between, HALL_WALL_X, hallPhotoSpots } from "../hallSpots";
 
 // The Main Hall's set dressing: hobby corners, photo posters, benches and plants.
 //
@@ -16,7 +16,7 @@ import { HeroFigure } from "./figures";
 // stay within ~1.3 m of the wall (2.2 m in the Lobby) so the middle of the hall stays clear for
 // driving and auto-drive.
 
-const WALL_X = hallRect.maxX - 0.25;
+const WALL_X = HALL_WALL_X;
 
 const Station = ({ side, z, children }: { side: "west" | "east"; z: number; children: ReactNode }) => (
   <group position={[side === "west" ? -WALL_X : WALL_X, 0, z]} rotation={[0, side === "west" ? Math.PI / 2 : -Math.PI / 2, 0]}>
@@ -661,8 +661,6 @@ const Carpet = () => {
 
 // ---------------------------------------------------------------------------------------------
 
-/** Centre of the wall stretch between two rows of side rooms. */
-const between = (rowAbove: number) => -(rowAbove + 1) * 16;
 
 const HallDecor = () => {
   const lobbyZ = (lobbyRect.minZ + lobbyRect.maxZ) / 2 + 0.5;
@@ -687,18 +685,13 @@ const HallDecor = () => {
       <Station side="east" z={between(0)}>
         <Hiking />
       </Station>
-      {hallPhotos.slice(0, 2).map((photo, i) => (
-        <Station key={i} side={i === 0 ? "west" : "east"} z={between(1)}>
+      {hallPhotos.slice(0, hallPhotoSpots.length).map((photo, i) => (
+        <Station key={photo.caption} side={hallPhotoSpots[i].side} z={hallPhotoSpots[i].z}>
           <PhotoPoster photo={photo} />
           <Plant position={[-2.2, 0, 0.5]} />
           <Plant position={[2.2, 0, 0.5]} size={0.85} />
         </Station>
       ))}
-      <Station side="west" z={between(2)}>
-        <HeroFigure position={[0, 0, 0.85]} />
-        <Plant position={[-2.3, 0, 0.5]} />
-        <Plant position={[2.3, 0, 0.5]} />
-      </Station>
       <Station side="east" z={openEastZ ?? between(2)}>
         <Anime />
       </Station>

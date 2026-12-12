@@ -26,11 +26,11 @@ const RoomTracker = () => {
     if (id && id !== store.roomId) store.enterRoom(id);
 
     let nearest: string | null = null;
-    // Links (GitHub, email, résumé) win when you're right at one.
-    let best = INTERACT_DISTANCE;
+    // Links (GitHub, email, résumé) and photos win when you're right at one.
+    let best = Infinity;
     for (const item of interactables) {
       const distance = Math.hypot(item.standPoint.x - x, item.standPoint.z - z);
-      if (distance < best) {
+      if (distance < (item.reach ?? INTERACT_DISTANCE) && distance < best) {
         best = distance;
         nearest = item.id;
       }

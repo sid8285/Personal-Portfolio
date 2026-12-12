@@ -112,7 +112,9 @@ const ContactLink = ({ item }: { item: Interactable }) => {
 
 const ContactLinks = () => (
   <>
-    {interactables.map((item) => (
+    {interactables
+      .filter((item) => item.kind !== "photo")
+      .map((item) => (
       <ContactLink key={item.id} item={item} />
     ))}
   </>

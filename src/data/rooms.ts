@@ -121,4 +121,5 @@ export const zones = {
 export const hallPhotos: { src?: string; aspect?: number; caption: string }[] = [
   { src: "/photos/hall-ski.jpg", aspect: 3 / 4, caption: "On the slopes" },
   { src: "/photos/hall-cliff.jpg", aspect: 3 / 4, caption: "Out on the coast" },
+  { src: "/photos/hall-summit.jpg", aspect: 3 / 4, caption: "Top of the trail" },
 ];

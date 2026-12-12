@@ -1,12 +1,16 @@
 import { profile } from "@/data/portfolio";
+import { hallPhotos, zones } from "@/data/rooms";
+import { photos } from "./exhibitLayout";
+import { HALL_WALL_X, hallPhotoSpots } from "./hallSpots";
 import { placedRooms } from "./layout";
+import { useGalleryStore } from "./store";
 import { roomFrame } from "./props/parts";
 
 // Things you drive up to that do something straight away (open a link) instead of opening an
 // exhibit panel. They share the "near" prompt and the E key with exhibits, and win when both are
 // in range.
 
-export type InteractableKind = "github" | "email" | "resume";
+export type InteractableKind = "github" | "email" | "resume" | "photo";
 
 export interface Interactable {
   id: string;
@@ -21,6 +25,8 @@ export interface Interactable {
   rotationY: number;
   /** Where the rover stops to use it, and how close counts. */
   standPoint: { x: number; z: number };
+  /** How close counts, if not INTERACT_DISTANCE. */
+  reach?: number;
   run: () => void;
 }
 
@@ -44,7 +50,41 @@ const MAILROOM: { kind: InteractableKind; local: [number, number]; verb: string;
   },
 ];
 
-function build(): Interactable[] {
+const HALL_ACCENT = "#C9A227";
+/** How far in front of a photo you park to look at it. */
+const PHOTO_VIEW_DISTANCE = 2.8;
+
+const photoItem = (id: string, roomId: string, src: string, caption: string, accent: string, x: number, z: number, facing: [number, number]): Interactable => ({
+  id: `photo:${id}`,
+  roomId,
+  kind: "photo",
+  verb: "View",
+  title: caption,
+  hint: "see the photo up close",
+  accent,
+  position: { x, z },
+  rotationY: Math.atan2(facing[0], facing[1]),
+  standPoint: { x: x + facing[0] * PHOTO_VIEW_DISTANCE, z: z + facing[1] * PHOTO_VIEW_DISTANCE },
+  // Wide enough that driving down the hall carpet past a photo is enough.
+  reach: 3.4,
+  run: () => useGalleryStore.getState().showPhoto({ src, caption, accent }),
+});
+
+/** Every photo on display, in the rooms and along the hall. */
+function photoItems(): Interactable[] {
+  const inRooms = photos.map((stand) =>
+    photoItem(stand.id, stand.roomId, stand.photo.src, stand.photo.caption, stand.accent, stand.placement.x, stand.placement.z, stand.placement.facing),
+  );
+  const inHall = hallPhotoSpots.flatMap((spot, i) => {
+    const photo = hallPhotos[i];
+    if (!photo?.src) return [];
+    const sign = spot.side === "west" ? -1 : 1;
+    return [photoItem(`hall-${i}`, zones.mainHall.id, photo.src, photo.caption, HALL_ACCENT, sign * HALL_WALL_X, spot.z, [-sign, 0])];
+  });
+  return [...inRooms, ...inHall];
+}
+
+function mailroomItems(): Interactable[] {
   const room = placedRooms.find((r) => r.def.id === "mailroom");
   if (!room) return [];
   const frame = roomFrame(room);
@@ -62,6 +102,6 @@ function build(): Interactable[] {
   }));
 }
 
-export const interactables = build();
+export const interactables = [...mailroomItems(), ...photoItems()];
 
 export const interactableById = (id: string | null) => interactables.find((item) => item.id === id) ?? null;

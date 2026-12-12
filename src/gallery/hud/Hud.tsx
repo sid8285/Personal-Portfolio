@@ -9,6 +9,7 @@ import { interactableById } from "../interactables";
 import { autopilotRoomName, startAutopilot, stopAutopilot } from "../player/autopilot";
 import { playerState } from "../player/playerState";
 import { HUD_FONT_SIZE } from "./scale";
+import PhotoViewer from "./PhotoViewer";
 
 // Everything drawn over the 3D view. Real DOM, so it's readable by screen readers.
 
@@ -48,6 +49,7 @@ const Hud = () => {
   const near = exhibitById(nearId);
   const link = interactableById(nearId);
   const open = exhibitById(useGalleryStore((state) => state.openExhibit));
+  const photo = useGalleryStore((state) => state.openPhoto);
   const autopilotRoom = useGalleryStore((state) => state.autopilotRoom);
   const visitedRooms = visited.filter((id) => rooms.some((room) => room.id === id));
 
@@ -56,6 +58,12 @@ const Hud = () => {
       const store = useGalleryStore.getState();
       // Tab would otherwise move keyboard focus around the page.
       if (event.code === "Tab" && !store.openExhibit) event.preventDefault();
+      if (event.repeat) return;
+      // While a photo is up, E or Esc closes it and nothing else happens.
+      if (store.openPhoto) {
+        if (event.code === "KeyE" || event.code === "Escape") store.closePhoto();
+        return;
+      }
       if (event.repeat) return;
       switch (event.code) {
         case "KeyM":
@@ -131,7 +139,7 @@ const Hud = () => {
       )}
 
       {/* Prompts: what E does here, or where auto-drive is heading. */}
-      {!open && (autopilotRoom || near || link) && (
+      {!open && !photo && (autopilotRoom || near || link) && (
         <div className="absolute bottom-[5.2em] left-1/2 -translate-x-1/2 animate-in fade-in slide-in-from-bottom-2 duration-200">
           {autopilotRoom ? (
             <div className="rounded-[0.9em] border-2 border-arcade-ink bg-arcade-ink px-[1.1em] py-[0.6em] font-arcade text-[0.95em] text-white shadow-[0_0.25em_0_#000]">
@@ -156,6 +164,8 @@ const Hud = () => {
           )}
         </div>
       )}
+
+      {photo && <PhotoViewer photo={photo} onClose={() => useGalleryStore.getState().closePhoto()} />}
 
       {open && <ExhibitPanel exhibit={open} onClose={() => useGalleryStore.getState().closePanel()} />}
 

@@ -179,7 +179,8 @@ const Rover = ({ position = [0, 0, 0] }: RoverProps) => {
       throttle = Math.max(-1, Math.min(1, (pilot.targetSpeed - speed) * 0.8));
       steerInput = pilot.steer;
     }
-    const parked = useGalleryStore.getState().openExhibit !== null;
+    const { openExhibit, openPhoto } = useGalleryStore.getState();
+    const parked = openExhibit !== null || openPhoto !== null;
     if (parked) {
       throttle = 0;
       steerInput = 0;

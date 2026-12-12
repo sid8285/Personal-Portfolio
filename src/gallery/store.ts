@@ -3,6 +3,12 @@ import { zones } from "@/data/rooms";
 
 // Game state that the HUD renders. Changes rarely (room changes, prompts, panels), unlike
 // playerState, which changes every frame and lives outside React.
+export interface ViewedPhoto {
+  src: string;
+  caption: string;
+  accent: string;
+}
+
 interface GalleryState {
   roomId: string;
   /** Room ids the rover has entered, in the order first visited. */
@@ -12,6 +18,10 @@ interface GalleryState {
   nearExhibit: string | null;
   /** The exhibit whose detail panel is open; driving pauses while it is. */
   openExhibit: string | null;
+  /** The photo shown full size; driving pauses while it is. */
+  openPhoto: ViewedPhoto | null;
+  showPhoto: (photo: ViewedPhoto) => void;
+  closePhoto: () => void;
   /** The room Tab's auto-drive is heading to. */
   autopilotRoom: string | null;
   enterRoom: (id: string) => void;
@@ -30,6 +40,9 @@ export const useGalleryStore = create<GalleryState>((set) => ({
   nearExhibit: null,
   openExhibit: null,
   autopilotRoom: null,
+  openPhoto: null,
+  showPhoto: (photo) => set({ openPhoto: photo, mapOpen: false }),
+  closePhoto: () => set({ openPhoto: null }),
   enterRoom: (id) =>
     set((state) => ({
       roomId: id,
