@@ -65,8 +65,7 @@ const Tape = ({ className }: { className: string }) => (
 );
 
 // The bubble floats up and to the right of the head, its tail (28% along it) pointing down at
-// the head (45% across the photo). The waist cut fades into the paper instead of ending hard.
-const FADE = "linear-gradient(to bottom, #000 70%, transparent 97%)";
+// the head (45% across the photo). The white sticker edge runs right round, waist cut included.
 
 const Cutout = () => (
   <div className="relative mt-[min(20vh,170px)] inline-block">
@@ -78,10 +77,8 @@ const Cutout = () => (
       alt="Siddhant in a suit, smiling"
       className="relative block h-[min(50vh,440px)] w-auto -rotate-2"
       style={{
-        WebkitMaskImage: FADE,
-        maskImage: FADE,
         filter:
-          "drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 -4px 0 #fff) drop-shadow(5px 8px 6px rgba(40,30,20,0.22))",
+          "drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff) drop-shadow(5px 8px 6px rgba(40,30,20,0.22))",
       }}
     />
   </div>
@@ -97,17 +94,16 @@ const PageDoodle = () => (
   </svg>
 );
 
-const RoverDoodle = () => (
+const PuppyDoodle = () => (
   <svg viewBox="0 0 64 64" className="h-14 w-14" aria-hidden="true">
-    <path d="M32 6 L32 16" stroke={INK} strokeWidth="3" strokeLinecap="round" />
-    <circle cx="32" cy="6" r="4" fill="#7FF3D4" stroke={INK} strokeWidth="2.5" />
-    <path d="M10 18 C 24 15, 42 15, 54 18 L 55 44 C 40 46, 24 46, 9 44 Z" fill="#FF8A3D" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-    <rect x="20" y="24" width="24" height="12" rx="3" fill="#1B1F33" />
-    <circle cx="27" cy="30" r="2" fill="#7FF3D4" />
-    <circle cx="37" cy="30" r="2" fill="#7FF3D4" />
-    {[16, 48].map((x) => (
-      <circle key={x} cx={x} cy="50" r="7" fill={INK} stroke="#FFFFFF" strokeWidth="2" />
-    ))}
+    <path d="M14 14 L22 8 L24 20 Z" fill="#43464C" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+    <path d="M50 14 L42 8 L40 20 Z" fill="#43464C" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+    <path d="M14 16 C 24 12, 40 12, 50 16 L 50 38 C 40 40, 24 40, 14 38 Z" fill="#6F7378" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+    <path d="M19 22 L28 24 M45 22 L36 24" stroke="#E4E2DC" strokeWidth="3.5" strokeLinecap="round" />
+    <circle cx="25" cy="28" r="2.4" fill={INK} />
+    <circle cx="39" cy="28" r="2.4" fill={INK} />
+    <path d="M18 36 C 22 52, 42 52, 46 36 C 40 40, 24 40, 18 36 Z" fill="#E4E2DC" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+    <ellipse cx="32" cy="35" rx="4" ry="3" fill={INK} />
   </svg>
 );
 
@@ -191,9 +187,9 @@ const TitleScreen = ({ ready, onStart, onClassic }: TitleScreenProps) => (
         />
         <Choice
           title="The interactive version"
-          blurb="Drive a little rover through a gallery of rooms: jobs, projects and more."
-          note={ready ? "WASD to drive · E to look · Tab auto-drives" : "sharpening the pencils… one sec"}
-          doodle={<RoverDoodle />}
+          blurb="Walk a schnauzer puppy through a gallery of rooms: jobs, projects and more."
+          note={ready ? "WASD to walk · E to look · Tab walks you there" : "sharpening the pencils… one sec"}
+          doodle={<PuppyDoodle />}
           tilt="rotate-1"
           accent="#FFE0C2"
           disabled={!ready}

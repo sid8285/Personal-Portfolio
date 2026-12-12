@@ -143,8 +143,8 @@ const Hud = () => {
         <div className="absolute bottom-[5.2em] left-1/2 -translate-x-1/2 animate-in fade-in slide-in-from-bottom-2 duration-200">
           {autopilotRoom ? (
             <div className="rounded-[0.9em] border-2 border-arcade-ink bg-arcade-ink px-[1.1em] py-[0.6em] font-arcade text-[0.95em] text-white shadow-[0_0.25em_0_#000]">
-              Auto-driving to <b className="text-arcade-peach">{autopilotRoomName(autopilotRoom)}</b>
-              <span className="text-white/70"> · any drive key takes over</span>
+              Heading to <b className="text-arcade-peach">{autopilotRoomName(autopilotRoom)}</b>
+              <span className="text-white/70"> · any move key takes over</span>
             </div>
           ) : (
             <div className="flex items-center gap-[0.8em] rounded-[1em] border-[3px] border-arcade-ink bg-white px-[1.2em] py-[0.7em] font-arcade text-[1.45em] shadow-[0_0.22em_0_#1B1F33]">
@@ -171,7 +171,7 @@ const Hud = () => {
 
       <div className="absolute bottom-[1.6em] left-[1.8em] flex gap-[1.2em] rounded-[0.75em] border-2 border-arcade-ink bg-white/90 px-[1em] py-[0.6em] font-arcade text-[0.85em] text-arcade-ink">
         <span>
-          <b>WASD / arrows</b> drive
+          <b>WASD / arrows</b> walk
         </span>
         <span>
           <b>E</b> view

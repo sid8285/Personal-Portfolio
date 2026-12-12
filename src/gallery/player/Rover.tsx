@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Outlines, RoundedBox, useKeyboardControls } from "@react-three/drei";
+import { useKeyboardControls } from "@react-three/drei";
 import {
   CuboidCollider,
   RigidBody,
@@ -8,20 +8,13 @@ import {
   useRapier,
   type RapierRigidBody,
 } from "@react-three/rapier";
-import { Euler, Group, Quaternion, Vector3 } from "three";
+import { Euler, Quaternion, Vector3 } from "three";
 import { Control } from "../controls";
 import { ROVER_GROUPS } from "../physicsGroups";
 import { playerState } from "./playerState";
 import { autopilotInput, stopAutopilot } from "./autopilot";
 import { useGalleryStore } from "../store";
-import {
-  createBackTexture,
-  createFrontTexture,
-  createHubTexture,
-  createSideTexture,
-  createTopTexture,
-  createTreadTexture,
-} from "./roverTextures";
+import Puppy from "./Puppy";
 
 // ---------------------------------------------------------------------------------------------
 // Geometry (metres). The rigid body's origin is at ground level under the rover's centre.
@@ -61,9 +54,6 @@ const STEER_AT_REST = 0.55; // max steering angle (rad) when slow…
 const STEER_AT_SPEED = 0.22; // …and at top speed, so fast turns stay controllable
 const STEER_RESPONSE = 8; // how fast the wheels turn toward the target angle
 
-const INK = "#1B1F33";
-const MINT = "#7FF3D4";
-
 const WHEELS: { position: [number, number, number]; front: boolean }[] = [
   { position: [WHEEL_X, MOUNT_Y, -WHEEL_Z], front: true },
   { position: [-WHEEL_X, MOUNT_Y, -WHEEL_Z], front: true },
@@ -81,54 +71,13 @@ interface RoverProps {
   position?: [number, number, number];
 }
 
-const Wheel = ({ side, mountRef, spinRef }: {
-  side: 1 | -1;
-  mountRef: (group: Group | null) => void;
-  spinRef: (group: Group | null) => void;
-}) => {
-  const tread = useMemo(createTreadTexture, []);
-  const hub = useMemo(createHubTexture, []);
-  return (
-    <group ref={mountRef}>
-      <group ref={spinRef}>
-        {/* Cylinder axis is Y by default; rotate so the axle runs along X. */}
-        <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[WHEEL_RADIUS, WHEEL_RADIUS, WHEEL_WIDTH, 28]} />
-          <meshStandardMaterial attach="material-0" map={tread} roughness={0.9} />
-          <meshStandardMaterial attach="material-1" map={hub} roughness={0.5} />
-          <meshStandardMaterial attach="material-2" map={hub} roughness={0.5} />
-          <Outlines thickness={0.035} color={INK} />
-        </mesh>
-        <mesh position={[side * (WHEEL_WIDTH / 2 + 0.02), 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.07, 0.07, 0.05, 12]} />
-          <meshStandardMaterial color={INK} />
-        </mesh>
-      </group>
-    </group>
-  );
-};
-
 const Rover = ({ position = [0, 0, 0] }: RoverProps) => {
   const { world } = useRapier();
   const body = useRef<RapierRigidBody>(null);
   const vehicle = useRef<VehicleController | null>(null);
-  const wheelMounts = useRef<(Group | null)[]>([]);
-  const wheelSpins = useRef<(Group | null)[]>([]);
-  const eyes = useRef<Group>(null);
   const steering = useRef(0);
   const upsideDownFor = useRef(0);
-  const nextBlink = useRef(2);
   const [, getKeys] = useKeyboardControls<Control>();
-
-  const textures = useMemo(
-    () => ({
-      side: createSideTexture(),
-      top: createTopTexture(),
-      back: createBackTexture(),
-      front: createFrontTexture(),
-    }),
-    [],
-  );
 
   // Build the vehicle once the chassis body exists.
   useEffect(() => {
@@ -230,21 +179,10 @@ const Rover = ({ position = [0, 0, 0] }: RoverProps) => {
   });
 
   // Visuals and shared state, every rendered frame.
-  useFrame((state) => {
+  useFrame(() => {
     const controller = vehicle.current;
     const chassis = body.current;
     if (!controller || !chassis) return;
-
-    WHEELS.forEach(({ position: [x, y, z] }, i) => {
-      const mount = wheelMounts.current[i];
-      const spin = wheelSpins.current[i];
-      // Wheel centre sits at the end of its (compressed) suspension.
-      if (mount) {
-        mount.position.set(x, y - (controller.wheelSuspensionLength(i) ?? SUSPENSION_REST), z);
-        mount.rotation.y = controller.wheelSteering(i) ?? 0;
-      }
-      if (spin) spin.rotation.x = -(controller.wheelRotation(i) ?? 0);
-    });
 
     const t = chassis.translation();
     const r = chassis.rotation();
@@ -255,14 +193,6 @@ const Rover = ({ position = [0, 0, 0] }: RoverProps) => {
     euler.setFromQuaternion(rotation);
     playerState.yaw = euler.y;
     playerState.speed = v.x * forward.x + v.y * forward.y + v.z * forward.z;
-
-    // Blink every few seconds.
-    if (eyes.current) {
-      const time = state.clock.elapsedTime;
-      if (time > nextBlink.current) nextBlink.current = time + 2.5 + Math.random() * 3;
-      const blinking = time > nextBlink.current - 0.12;
-      eyes.current.scale.y = blinking ? 0.1 : 1;
-    }
   });
 
   return (
@@ -289,71 +219,8 @@ const Rover = ({ position = [0, 0, 0] }: RoverProps) => {
         }}
       />
 
-      {/* Body: one material per face (+x, -x, +y, -y, +z back, -z front). */}
-      <mesh position={[0, BODY.y, 0]} castShadow receiveShadow>
-        <boxGeometry args={[BODY.width, BODY.height, BODY.length]} />
-        <meshStandardMaterial attach="material-0" map={textures.side} roughness={0.55} />
-        <meshStandardMaterial attach="material-1" map={textures.side} roughness={0.55} />
-        <meshStandardMaterial attach="material-2" map={textures.top} roughness={0.5} />
-        <meshStandardMaterial attach="material-3" color="#7A3A12" />
-        <meshStandardMaterial attach="material-4" map={textures.back} roughness={0.55} />
-        <meshStandardMaterial attach="material-5" map={textures.front} roughness={0.55} />
-        <Outlines thickness={0.04} color={INK} />
-      </mesh>
-
-      {/* Face screen with glowing eyes and smile. */}
-      <RoundedBox args={[0.8, 0.36, 0.06]} radius={0.04} position={[0, BODY.y + 0.04, -BODY.length / 2 - 0.02]}>
-        <meshStandardMaterial color="#10132A" roughness={0.2} metalness={0.3} />
-      </RoundedBox>
-      <group ref={eyes} position={[0, BODY.y + 0.08, -BODY.length / 2 - 0.06]}>
-        {[-0.17, 0.17].map((x) => (
-          <mesh key={x} position={[x, 0, 0]}>
-            <capsuleGeometry args={[0.045, 0.07, 4, 12]} />
-            <meshStandardMaterial color={MINT} emissive={MINT} emissiveIntensity={1.6} toneMapped={false} />
-          </mesh>
-        ))}
-      </group>
-      <mesh position={[0, BODY.y - 0.06, -BODY.length / 2 - 0.06]} rotation={[0, 0, Math.PI]}>
-        <torusGeometry args={[0.09, 0.018, 8, 16, Math.PI]} />
-        <meshStandardMaterial color={MINT} emissive={MINT} emissiveIntensity={1.6} toneMapped={false} />
-      </mesh>
-
-      {/* Headlights and tail lights. */}
-      {[-0.42, 0.42].map((x) => (
-        <group key={x}>
-          <mesh position={[x, BODY.y - 0.2, -BODY.length / 2 - 0.02]}>
-            <boxGeometry args={[0.16, 0.08, 0.04]} />
-            <meshStandardMaterial color="#FFF4C2" emissive="#FFE9A0" emissiveIntensity={1.4} toneMapped={false} />
-          </mesh>
-          <mesh position={[x, BODY.y + 0.12, BODY.length / 2 + 0.02]}>
-            <boxGeometry args={[0.16, 0.1, 0.04]} />
-            <meshStandardMaterial color="#FF4D4D" emissive="#FF3030" emissiveIntensity={1.2} toneMapped={false} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Antenna. */}
-      <mesh position={[0.36, BODY.y + BODY.height / 2 + 0.22, 0.45]} castShadow>
-        <cylinderGeometry args={[0.02, 0.02, 0.44, 8]} />
-        <meshStandardMaterial color={INK} />
-      </mesh>
-      <mesh position={[0.36, BODY.y + BODY.height / 2 + 0.47, 0.45]}>
-        <sphereGeometry args={[0.07, 16, 16]} />
-        <meshStandardMaterial color={MINT} emissive={MINT} emissiveIntensity={1.2} toneMapped={false} />
-      </mesh>
-
-      {WHEELS.map(({ position: [x] }, i) => (
-        <Wheel
-          key={i}
-          side={x > 0 ? 1 : -1}
-          mountRef={(group) => {
-            wheelMounts.current[i] = group;
-          }}
-          spinRef={(group) => {
-            wheelSpins.current[i] = group;
-          }}
-        />
-      ))}
+      {/* What you see: a schnauzer puppy. The wheels are invisible suspension rays. */}
+      <Puppy />
     </RigidBody>
   );
 };
