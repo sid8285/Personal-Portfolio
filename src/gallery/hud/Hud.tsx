@@ -6,8 +6,38 @@ import MapView from "./MapView";
 import ExhibitPanel from "./ExhibitPanel";
 import { exhibitById } from "../exhibitLayout";
 import { interactableById } from "../interactables";
-import { autopilotRoomName, startAutopilot, stopAutopilot } from "../player/autopilot";
-import { playerState } from "../player/playerState";
+import { autopilotRoomName } from "../player/autopilot";
+import { isTouchDevice } from "../player/touchInput";
+import { bark, closeTop, nextRoom, primaryAction, toggleSound } from "../actions";
+import TouchControls from "./TouchControls";
+
+const touch = isTouchDevice();
+
+/** Speaker on / off, top right beside the minimap. */
+const SoundButton = () => {
+  const muted = useGalleryStore((state) => state.muted);
+  const panelOpen = useGalleryStore((state) => state.openExhibit !== null);
+  if (panelOpen) return null;
+  return (
+    <button
+      type="button"
+      onClick={toggleSound}
+      aria-pressed={!muted}
+      aria-label={muted ? "Turn sound on (N)" : "Turn sound off (N)"}
+      className="pointer-events-auto absolute right-[1.4em] top-[10.2em] flex h-[3em] sm:right-[14.4em] sm:top-[1.4em] items-center gap-[0.45em] rounded-[0.9em] border-2 border-arcade-ink bg-white px-[0.8em] font-arcade text-[0.85em] font-semibold text-arcade-ink shadow-[0_0.25em_0_#1B1F33]"
+    >
+      <svg viewBox="0 0 24 24" className="h-[1.3em] w-[1.3em]" aria-hidden="true">
+        <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+        {muted ? (
+          <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+        ) : (
+          <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
+        )}
+      </svg>
+      {muted ? "Sound off" : "Sound on"}
+    </button>
+  );
+};
 import { HUD_FONT_SIZE } from "./scale";
 import PhotoViewer from "./PhotoViewer";
 
@@ -51,6 +81,8 @@ const Hud = () => {
   const open = exhibitById(useGalleryStore((state) => state.openExhibit));
   const photo = useGalleryStore((state) => state.openPhoto);
   const autopilotRoom = useGalleryStore((state) => state.autopilotRoom);
+  // The word on the touch action button (and in the prompt on touch devices).
+  const actionLabel = link ? (link.kind === "email" ? "Email" : link.verb) : near ? "View" : null;
   const visitedRooms = visited.filter((id) => rooms.some((room) => room.id === id));
 
   useEffect(() => {
@@ -61,32 +93,27 @@ const Hud = () => {
       if (event.repeat) return;
       // While a photo is up, E or Esc closes it and nothing else happens.
       if (store.openPhoto) {
-        if (event.code === "KeyE" || event.code === "Escape") store.closePhoto();
+        if (event.code === "KeyE" || event.code === "Escape") closeTop();
         return;
       }
-      if (event.repeat) return;
       switch (event.code) {
         case "KeyM":
           store.toggleMap();
           break;
         case "KeyE":
-          if (store.openExhibit) store.closePanel();
-          else if (store.nearExhibit) {
-            stopAutopilot();
-            const target = interactableById(store.nearExhibit);
-            if (target) target.run();
-            else store.openPanel(store.nearExhibit);
-          }
+          primaryAction();
           break;
         case "Tab":
-          if (!store.openExhibit) {
-            store.closeMap();
-            startAutopilot({ x: playerState.position.x, z: playerState.position.z });
-          }
+          nextRoom();
           break;
         case "Escape":
-          if (store.openExhibit) store.closePanel();
-          else store.closeMap();
+          closeTop();
+          break;
+        case "KeyN":
+          toggleSound();
+          break;
+        case "KeyB":
+          bark();
           break;
       }
     };
@@ -103,7 +130,7 @@ const Hud = () => {
         hidden={open !== null}
         type="button"
         onClick={() => useGalleryStore.getState().toggleMap()}
-        className="pointer-events-auto absolute right-[1.4em] top-[1.4em] h-[12em] w-[12em] overflow-hidden rounded-[1em] border-2 border-arcade-ink bg-arcade-slate shadow-[0_0.25em_0_#1B1F33]"
+        className="pointer-events-auto absolute right-[1.4em] top-[1.4em] h-[8em] w-[8em] overflow-hidden sm:h-[12em] sm:w-[12em] rounded-[1em] border-2 border-arcade-ink bg-arcade-slate shadow-[0_0.25em_0_#1B1F33]"
         aria-label="Open the full map (M)"
       >
         <MapView mode="mini" currentRoom={roomId} visited={visited} />
@@ -158,7 +185,9 @@ const Hud = () => {
                 <span>
                   {link ? link.verb : "View"} <b>{(link ?? near)?.title}</b>
                 </span>
-                <span className="text-[0.62em] text-arcade-ink/60">{link ? `Press E · ${link.hint}` : "Press E to learn more"}</span>
+                <span className="text-[0.62em] text-arcade-ink/60">
+                  {touch ? `Tap ${actionLabel}${link ? ` · ${link.hint}` : " to learn more"}` : link ? `Press E · ${link.hint}` : "Press E to learn more"}
+                </span>
               </span>
             </div>
           )}
@@ -169,20 +198,32 @@ const Hud = () => {
 
       {open && <ExhibitPanel exhibit={open} onClose={() => useGalleryStore.getState().closePanel()} />}
 
-      <div className="absolute bottom-[1.6em] left-[1.8em] flex gap-[1.2em] rounded-[0.75em] border-2 border-arcade-ink bg-white/90 px-[1em] py-[0.6em] font-arcade text-[0.85em] text-arcade-ink">
-        <span>
-          <b>WASD / arrows</b> walk
-        </span>
-        <span>
-          <b>E</b> view
-        </span>
-        <span>
-          <b>Tab</b> next room
-        </span>
-        <span>
-          <b>M</b> map
-        </span>
-      </div>
+      <SoundButton />
+
+      {touch ? (
+        <TouchControls actionLabel={actionLabel} actionAccent={(link ?? near)?.accent} />
+      ) : (
+        <div className="absolute bottom-[1.6em] left-[1.8em] flex gap-[1.2em] rounded-[0.75em] border-2 border-arcade-ink bg-white/90 px-[1em] py-[0.6em] font-arcade text-[0.85em] text-arcade-ink">
+          <span>
+            <b>WASD / arrows</b> walk
+          </span>
+          <span>
+            <b>E</b> view
+          </span>
+          <span>
+            <b>Tab</b> next room
+          </span>
+          <span>
+            <b>M</b> map
+          </span>
+          <span>
+            <b>N</b> sound
+          </span>
+          <span>
+            <b>B</b> bark
+          </span>
+        </div>
+      )}
     </div>
   );
 };

@@ -22,6 +22,9 @@ interface GalleryState {
   openPhoto: ViewedPhoto | null;
   showPhoto: (photo: ViewedPhoto) => void;
   closePhoto: () => void;
+  /** Sound is off until the visitor turns it on (remembered between visits). */
+  muted: boolean;
+  setMuted: (muted: boolean) => void;
   /** The room Tab's auto-drive is heading to. */
   autopilotRoom: string | null;
   enterRoom: (id: string) => void;
@@ -41,6 +44,8 @@ export const useGalleryStore = create<GalleryState>((set) => ({
   openExhibit: null,
   autopilotRoom: null,
   openPhoto: null,
+  muted: true,
+  setMuted: (muted) => set({ muted }),
   showPhoto: (photo) => set({ openPhoto: photo, mapOpen: false }),
   closePhoto: () => set({ openPhoto: null }),
   enterRoom: (id) =>

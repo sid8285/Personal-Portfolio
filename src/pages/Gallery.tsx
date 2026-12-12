@@ -4,6 +4,8 @@ import TitleScreen from "@/gallery/hud/TitleScreen";
 import { HUD_FONT_SIZE } from "@/gallery/hud/scale";
 import { canOverride, checkGallerySupport } from "@/gallery/deviceCheck";
 import { getViewPreference, setViewPreference } from "@/gallery/viewPreference";
+import { setSoundOn, soundWanted } from "@/gallery/sound";
+import { useGalleryStore } from "@/gallery/store";
 
 // The 3D world is its own chunk so the classic site never downloads it.
 const loadWorld = () => import("@/gallery/World");
@@ -48,6 +50,11 @@ const Gallery = () => {
         ready={worldReady}
         onStart={() => {
           setViewPreference("gallery");
+          // This click counts as the gesture browsers need, so sound can resume if it was on last time.
+          if (soundWanted()) {
+            setSoundOn(true);
+            useGalleryStore.getState().setMuted(false);
+          }
           setStarted(true);
         }}
         onClassic={goClassic}

@@ -172,4 +172,17 @@ same numbers, so the map is always correct.
 - Title page: crumpled sketchbook page with a cutout of Sid and two ways in.
 - Buzz and Cloud statues stay as original stand-ins (other people's characters).
 
-Next: milestone 6 (sound and touch) and 7 (polish, performance, deploy), above.
+## Done 2026-12-12 (later)
+
+- The player is a schnauzer puppy (same physics); auto-walk does three-point turns.
+- Fuller Vision Lab, Document Vault and Cleanup Depot.
+- Milestone 6, sound and touch:
+  - Sound is synthesised with Web Audio (no files): paw-steps, a soft pad per room, cues for
+    prompts, panels, links and room changes, and a bark (B). Off until turned on (button or N);
+    the choice is remembered and resumes on the next visit's start click.
+  - Touch: joystick (bottom left), Woof / Next / Map buttons and a big action button (View,
+    Open, Email). Phones and tablets now get the gallery instead of the classic site.
+  - Auto-classic stays for no WebGL2, reduced motion and low-power devices.
+
+Next: milestone 7 (loading, performance pass, accessibility check, deploy). The 3D chunk is about
+1 MB gzipped against a ~450 KB budget, so code-splitting and trimming come first.

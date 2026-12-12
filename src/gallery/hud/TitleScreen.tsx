@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { isTouchDevice } from "../player/touchInput";
 
 // The title page: a crumpled sketchbook page with a cutout of me saying hello, and two ways in:
 // the simple (classic) site or the interactive 3D gallery.
@@ -42,7 +43,7 @@ const Spiral = () => (
 );
 
 const SpeechBubble = ({ children }: { children: ReactNode }) => (
-  <div className="relative w-[min(78vw,340px)] -rotate-2">
+  <div className="relative w-[min(60vw,340px)] -rotate-2">
     <svg viewBox="0 0 340 150" className="w-full" aria-hidden="true">
       <path
         d="M24 18 C 90 8, 250 6, 318 20 C 334 40, 334 92, 318 108 C 250 118, 170 116, 132 114 L 96 146 L 102 112 C 70 112, 34 112, 22 104 C 8 84, 8 38, 24 18 Z"
@@ -53,7 +54,7 @@ const SpeechBubble = ({ children }: { children: ReactNode }) => (
       />
       <path d="M30 24 C 100 16, 240 14, 310 26" fill="none" stroke={INK} strokeWidth="1.2" opacity="0.35" />
     </svg>
-    <p className="absolute inset-x-4 top-[14%] text-center font-sketch text-[clamp(30px,3.4vw,44px)] font-bold leading-none text-[#2B2A33]">
+    <p className="absolute inset-x-4 top-[14%] text-center font-sketch text-[clamp(22px,3.4vw,44px)] font-bold leading-none text-[#2B2A33]">
       {children}
     </p>
   </div>
@@ -68,14 +69,14 @@ const Tape = ({ className }: { className: string }) => (
 // the head (45% across the photo). The white sticker edge runs right round, waist cut included.
 
 const Cutout = () => (
-  <div className="relative mt-[min(20vh,170px)] inline-block">
-    <div className="absolute bottom-[calc(100%+0.4rem)] z-10" style={{ left: "calc(62% - min(21.8vw, 95px))" }}>
+  <div className="relative mt-[min(16vh,120px)] inline-block lg:mt-[min(20vh,170px)]">
+    <div className="absolute bottom-[calc(100%+0.4rem)] z-10" style={{ left: "calc(62% - min(16.8vw, 95px))" }}>
       <SpeechBubble>Welcome to my portfolio!</SpeechBubble>
     </div>
     <img
       src="/photos/sid-cutout.png"
       alt="Siddhant in a suit, smiling"
-      className="relative block h-[min(50vh,440px)] w-auto -rotate-2"
+      className="relative block h-[min(28vh,440px)] w-auto -rotate-2 lg:h-[min(50vh,440px)]"
       style={{
         filter:
           "drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff) drop-shadow(5px 8px 6px rgba(40,30,20,0.22))",
@@ -188,7 +189,7 @@ const TitleScreen = ({ ready, onStart, onClassic }: TitleScreenProps) => (
         <Choice
           title="The interactive version"
           blurb="Walk a schnauzer puppy through a gallery of rooms: jobs, projects and more."
-          note={ready ? "WASD to walk · E to look · Tab walks you there" : "sharpening the pencils… one sec"}
+          note={ready ? (isTouchDevice() ? "Joystick to walk · tap to look" : "WASD to walk · E to look · Tab walks you there") : "sharpening the pencils… one sec"}
           doodle={<PuppyDoodle />}
           tilt="rotate-1"
           accent="#FFE0C2"

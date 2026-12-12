@@ -15,11 +15,12 @@ import LooseTech from "./props/LooseTech";
 import ContactLinks from "./props/ContactLinks";
 import RoomTracker from "./rooms/RoomTracker";
 import Hud from "./hud/Hud";
+import SoundDriver from "./SoundDriver";
 
 const World = () => (
   <>
     <KeyboardControls map={keyboardMap}>
-      <Canvas shadows flat dpr={[1, 1.5]} camera={{ fov: 40, near: 0.1, far: 200, position: [0, 8, 16] }}>
+      <Canvas shadows flat dpr={[1, 1.5]} style={{ touchAction: "none" }} camera={{ fov: 40, near: 0.1, far: 200, position: [0, 8, 16] }}>
         <color attach="background" args={["#232842"]} />
         <fog attach="fog" args={["#232842", 45, 110]} />
 
@@ -39,6 +40,7 @@ const World = () => (
         </Suspense>
         <ChaseCamera />
         <RoomTracker />
+        <SoundDriver />
       </Canvas>
     </KeyboardControls>
     <Hud />

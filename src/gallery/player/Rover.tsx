@@ -15,6 +15,7 @@ import { playerState } from "./playerState";
 import { autopilotInput, stopAutopilot } from "./autopilot";
 import { useGalleryStore } from "../store";
 import Puppy from "./Puppy";
+import { touchInput } from "./touchInput";
 
 // ---------------------------------------------------------------------------------------------
 // Geometry (metres). The rigid body's origin is at ground level under the rover's centre.
@@ -121,6 +122,10 @@ const Rover = ({ position = [0, 0, 0] }: RoverProps) => {
     const keys = getKeys();
     let throttle = (keys.forward ? 1 : 0) - (keys.back ? 1 : 0);
     let steerInput = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+    if (touchInput.active) {
+      throttle = touchInput.throttle;
+      steerInput = touchInput.steer;
+    }
     if (throttle !== 0 || steerInput !== 0) stopAutopilot();
     const t = chassis.translation();
     const pilot = autopilotInput(dt, { x: t.x, z: t.z }, euler.setFromQuaternion(rotation).y, speed);
