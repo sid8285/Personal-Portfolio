@@ -110,7 +110,7 @@ function Body({ exhibit }: { exhibit: Exhibit }) {
       return (
         <>
           <p className="text-[0.9em] leading-relaxed text-arcade-ink">
-            Thanks for driving through! I'm always happy to talk about internships, full-time roles, or anything
+            Thanks for walking around! I'm always happy to talk about internships, full-time roles, or anything
             you saw in here.
           </p>
           <Section title="Reach me">
