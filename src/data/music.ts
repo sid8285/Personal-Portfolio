@@ -14,8 +14,14 @@ export type Music = {
   src: string;
   /** Attribution line, shown on the title page. */
   credit?: string;
+  /** Where the credit links to (the licence). */
+  creditLink?: string;
   /** 0–1; the track sits under the room cues and barks. Default 0.35. */
   volume?: number;
 };
 
-export const music: Music | null = null;
+export const music: Music | null = {
+  src: "/audio/space-jazz.mp3",
+  credit: "“Space Jazz” by Kevin MacLeod (incompetech.com), licensed under CC BY 4.0",
+  creditLink: "https://creativecommons.org/licenses/by/4.0/",
+};

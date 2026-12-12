@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { bark } from "./actions";
-import { playerState } from "./player/playerState";
+import { chaseProgress, playerState } from "./player/playerState";
 import { pawStep, playCue, roomIndex, setAmbience } from "./sound";
 import { useGalleryStore } from "./store";
 
@@ -41,7 +41,7 @@ const SoundDriver = () => {
       if (!store.openExhibit && !store.openPhoto) bark(); // not while you're reading
     }
     if (store.muted) return;
-    const speed = Math.abs(playerState.speed);
+    const speed = chaseProgress() === null ? Math.abs(playerState.speed) : 5; // scrabbling paws mid-chase
     if (speed < 0.6) {
       nextStep.current = time;
       return;

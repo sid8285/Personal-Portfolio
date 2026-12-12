@@ -1,5 +1,6 @@
 import { music } from "@/data/music";
 import { rooms } from "@/data/rooms";
+import { scheduleBark } from "./barkSynth";
 
 // All gallery sound, synthesised with Web Audio (no files to download): paw-steps that follow the
 // puppy's speed, a soft pad per room (or your own music track, see src/data/music.ts), little UI
@@ -104,89 +105,10 @@ export function playCue(cue: Cue, roomIndex = 0) {
   }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Bark. A real bark is a short, rough, voiced burst whose pitch jumps up and falls away while the
-// mouth opens and shuts. So: a sawtooth "voice" with that pitch contour and a fast wobble for
-// roughness, soft-clipped for grit, plus a breath of noise, all shaped by three vocal-tract
-// formant filters whose frequencies sweep with the mouth, under a sharp attack and quick decay.
-// ---------------------------------------------------------------------------------------------
-
-let growl: Float32Array | null = null;
-
-function growlCurve() {
-  if (!growl) {
-    growl = new Float32Array(1024);
-    for (let i = 0; i < growl.length; i++) growl[i] = Math.tanh(3 * ((i / (growl.length - 1)) * 2 - 1));
-  }
-  return growl;
-}
-
-/** Formants: [closed, open, closing] frequency in Hz, Q, level. */
-const FORMANTS: [number, number, number, number, number][] = [
-  [650, 1150, 600, 5, 3.2],
-  [1700, 2100, 1600, 7, 1.6],
-  [2900, 3200, 2800, 9, 0.7],
-];
-
 function bark(at: number, pitch: number) {
   const c = audio();
-  if (!c || !master || !noise) return;
-  const t = c.currentTime + at;
-  const end = t + 0.24;
-  const f0 = 440 * pitch; // a puppy: higher than a big dog's woof
-
-  const voice = c.createOscillator();
-  voice.type = "sawtooth";
-  voice.frequency.setValueAtTime(f0 * 0.8, t);
-  voice.frequency.exponentialRampToValueAtTime(f0 * 1.25, t + 0.03);
-  voice.frequency.exponentialRampToValueAtTime(f0 * 0.68, t + 0.17);
-  const wobble = c.createOscillator();
-  wobble.frequency.value = 50 + Math.random() * 25;
-  const wobbleDepth = c.createGain();
-  wobbleDepth.gain.value = f0 * 0.09;
-  wobble.connect(wobbleDepth).connect(voice.frequency);
-
-  const drive = c.createGain();
-  drive.gain.value = 2.2;
-  const shaper = c.createWaveShaper();
-  shaper.curve = growlCurve();
-  voice.connect(drive).connect(shaper);
-
-  const breath = c.createBufferSource();
-  breath.buffer = noise;
-  const breathTone = c.createBiquadFilter();
-  breathTone.type = "highpass";
-  breathTone.frequency.value = 900;
-  const breathLevel = c.createGain();
-  breathLevel.gain.value = 0.45;
-  breath.connect(breathTone).connect(breathLevel);
-
-  const envelope = c.createGain();
-  envelope.gain.setValueAtTime(0.0001, t);
-  envelope.gain.exponentialRampToValueAtTime(0.24, t + 0.008);
-  envelope.gain.exponentialRampToValueAtTime(0.15, t + 0.05);
-  envelope.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-  envelope.connect(master);
-
-  for (const [closed, open, closing, q, level] of FORMANTS) {
-    const formant = c.createBiquadFilter();
-    formant.type = "bandpass";
-    formant.Q.value = q;
-    formant.frequency.setValueAtTime(closed, t);
-    formant.frequency.exponentialRampToValueAtTime(open, t + 0.035);
-    formant.frequency.exponentialRampToValueAtTime(closing, t + 0.17);
-    const gain = c.createGain();
-    gain.gain.value = level;
-    shaper.connect(formant);
-    breathLevel.connect(formant);
-    formant.connect(gain).connect(envelope);
-  }
-
-  voice.start(t);
-  wobble.start(t);
-  breath.start(t, Math.random() * 0.05, 0.25);
-  voice.stop(end);
-  wobble.stop(end);
+  if (!c || !master) return;
+  scheduleBark(c, master, c.currentTime + at, pitch);
 }
 
 /** When each bark in one outburst starts (seconds from now): one, two or sometimes three. */

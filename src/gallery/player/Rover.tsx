@@ -11,7 +11,7 @@ import {
 import { Euler, Quaternion, Vector3 } from "three";
 import { Control } from "../controls";
 import { ROVER_GROUPS } from "../physicsGroups";
-import { playerState } from "./playerState";
+import { chaseProgress, playerState } from "./playerState";
 import { autopilotInput, stopAutopilot } from "./autopilot";
 import { useGalleryStore } from "../store";
 import Puppy from "./Puppy";
@@ -134,7 +134,7 @@ const Rover = ({ position = [0, 0, 0] }: RoverProps) => {
       steerInput = pilot.steer;
     }
     const { openExhibit, openPhoto } = useGalleryStore.getState();
-    const parked = openExhibit !== null || openPhoto !== null;
+    const parked = openExhibit !== null || openPhoto !== null || chaseProgress() !== null;
     if (parked) {
       throttle = 0;
       steerInput = 0;

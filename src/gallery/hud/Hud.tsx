@@ -8,7 +8,7 @@ import { exhibitById } from "../exhibitLayout";
 import { interactableById } from "../interactables";
 import { autopilotRoomName } from "../player/autopilot";
 import { isTouchDevice } from "../player/touchInput";
-import { bark, closeTop, nextRoom, primaryAction, toggleSound } from "../actions";
+import { chaseTail, closeTop, nextRoom, primaryAction, toggleSound } from "../actions";
 import TouchControls from "./TouchControls";
 
 const touch = isTouchDevice();
@@ -112,8 +112,8 @@ const Hud = () => {
         case "KeyN":
           toggleSound();
           break;
-        case "KeyB":
-          bark();
+        case "KeyT":
+          chaseTail();
           break;
       }
     };
@@ -220,7 +220,7 @@ const Hud = () => {
             <b>N</b> sound
           </span>
           <span>
-            <b>B</b> bark
+            <b>T</b> chase tail
           </span>
         </div>
       )}

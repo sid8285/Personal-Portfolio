@@ -200,7 +200,18 @@ const TitleScreen = ({ ready, onStart, onClassic }: TitleScreenProps) => (
         <p className="font-hand text-[15px] text-[#8A8894]" aria-live="polite">
           {ready ? "Sound on (N or the speaker button mutes it). You can switch versions any time." : "Loading the 3D gallery in the background…"}
         </p>
-        {music?.credit && <p className="font-hand text-[13px] text-[#A3A1AC]">Music: {music.credit}</p>}
+        {music?.credit && (
+          <p className="font-hand text-[13px] text-[#A3A1AC]">
+            Music:{" "}
+            {music.creditLink ? (
+              <a href={music.creditLink} target="_blank" rel="noreferrer" className="underline decoration-dotted underline-offset-2">
+                {music.credit}
+              </a>
+            ) : (
+              music.credit
+            )}
+          </p>
+        )}
       </div>
     </div>
   </main>

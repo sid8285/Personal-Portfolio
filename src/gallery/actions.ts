@@ -1,6 +1,6 @@
 import { interactableById } from "./interactables";
 import { startAutopilot, stopAutopilot } from "./player/autopilot";
-import { playerState } from "./player/playerState";
+import { CHASE_SECONDS, chaseProgress, playerState } from "./player/playerState";
 import { barkPattern, playBarks, playCue, rememberSound, setSoundOn } from "./sound";
 import { useGalleryStore } from "./store";
 
@@ -43,10 +43,21 @@ export function toggleSound() {
   store.setMuted(!on);
 }
 
-/** B, the Woof button, and now and then on his own: the puppy barks (and lifts his head). */
-export function bark() {
-  const offsets = barkPattern();
+/** Now and then on his own (and after a tail chase): the puppy barks and lifts his head. */
+export function bark(delay = 0) {
+  const offsets = barkPattern().map((at) => at + delay);
   const now = performance.now() / 1000;
   playerState.barkTimes = offsets.map((at) => now + at);
   if (!useGalleryStore.getState().muted) playBarks(offsets);
+}
+
+/** T and the Spin button: the puppy chases his tail for a couple of seconds, then yips. */
+export function chaseTail() {
+  const store = useGalleryStore.getState();
+  if (store.openExhibit || store.openPhoto || chaseProgress() !== null) return;
+  stopAutopilot();
+  const now = performance.now() / 1000;
+  playerState.chaseStart = now;
+  playerState.chaseEnd = now + CHASE_SECONDS;
+  bark(CHASE_SECONDS + 0.05);
 }
