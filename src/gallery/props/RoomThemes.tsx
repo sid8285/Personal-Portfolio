@@ -1430,14 +1430,336 @@ const Garage = ({ room }: { room: PlacedRoom }) => {
   );
 };
 
+
+// ---------------------------------------------------------------------------------------------
+// Extra set dressing for the Vision Lab, Document Vault and Cleanup Depot (kept clear of the
+// middle lane, |x| < 2.6).
+// ---------------------------------------------------------------------------------------------
+
+/** A wheeled office chair; it faces -z before rotation. */
+const OfficeChair = ({ position, rotation = 0, color = "#3A4060" }: { position: V3; rotation?: number; color?: string }) => (
+  <group position={position} rotation={[0, rotation, 0]}>
+    {[0, 1.26, 2.51, 3.77, 5.03].map((a) => (
+      <Block key={a} size={[0.06, 0.05, 0.36]} position={[Math.sin(a) * 0.16, 0.06, Math.cos(a) * 0.16]} rotation={[0, a, 0]} color={INK} outline={false} />
+    ))}
+    <Cylinder radius={0.04} height={0.4} position={[0, 0.28, 0]} color="#9AA3B5" outline={false} />
+    <Block size={[0.55, 0.1, 0.52]} position={[0, 0.52, 0]} color={color} />
+    <Block size={[0.52, 0.6, 0.08]} position={[0, 0.88, 0.26]} rotation={[-0.12, 0, 0]} color={color} />
+    <CuboidCollider args={[0.3, 0.5, 0.3]} position={[0, 0.5, 0]} />
+  </group>
+);
+
+/** A desk with legs; the top's centre is at `position`, height 0.8. */
+const Desk = ({ position, rotation = 0, width = 1.6, top = "#D9C3A0", children }: { position: V3; rotation?: number; width?: number; top?: string; children?: ReactNode }) => (
+  <group position={position} rotation={[0, rotation, 0]}>
+    <Block size={[width, 0.07, 0.75]} position={[0, 0.8, 0]} color={top} />
+    {[-1, 1].map((sx) =>
+      [-1, 1].map((sz) => <Block key={`${sx}${sz}`} size={[0.06, 0.78, 0.06]} position={[sx * (width / 2 - 0.08), 0.39, sz * 0.3]} color="#5A6080" outline={false} />),
+    )}
+    <CuboidCollider args={[width / 2, 0.42, 0.38]} position={[0, 0.42, 0]} />
+    <group position={[0, 0.835, 0]}>{children}</group>
+  </group>
+);
+
+const Laptop = ({ position, rotation = 0, screen }: { position: V3; rotation?: number; screen: Draw }) => (
+  <group position={position} rotation={[0, rotation, 0]}>
+    <Block size={[0.46, 0.025, 0.32]} position={[0, 0.012, 0]} color="#C9CDD6" outline={false} />
+    <group position={[0, 0.02, -0.16]} rotation={[-0.25, 0, 0]}>
+      <Block size={[0.46, 0.3, 0.02]} position={[0, 0.15, 0]} color="#C9CDD6" outline={false} />
+      <Picture draw={screen} size={[0.42, 0.26]} position={[0, 0.15, 0.012]} glow />
+    </group>
+  </group>
+);
+
+const stickyWallDraw: Draw = (ctx, w, h) => {
+  ctx.fillStyle = "#F7F3EA";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = INK;
+  ctx.font = `800 ${h * 0.11}px ${DISPLAY_FONT}`;
+  ctx.fillText("Paper deadline", w * 0.06, h * 0.15);
+  const notes = ["augment more", "ablation?", "fix eval split", "re-run seed 3", "write related work", "plots!!"];
+  const colours = ["#FFE27A", "#FFB3C7", "#A8E6CF", "#9BD0FF"];
+  notes.forEach((note, i) => {
+    const x = w * (0.06 + (i % 3) * 0.31);
+    const y = h * (0.26 + Math.floor(i / 3) * 0.36);
+    ctx.save();
+    ctx.translate(x + w * 0.13, y + h * 0.15);
+    ctx.rotate(((i * 7) % 5 - 2) * 0.03);
+    ctx.fillStyle = colours[i % 4];
+    ctx.fillRect(-w * 0.13, -h * 0.15, w * 0.26, h * 0.3);
+    ctx.fillStyle = INK;
+    ctx.font = `600 ${h * 0.065}px ${BODY_FONT}`;
+    ctx.textAlign = "center";
+    ctx.fillText(note, 0, 0, w * 0.24);
+    ctx.restore();
+  });
+};
+
+const checkerDraw: Draw = (ctx, w, h) => {
+  const n = 8;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    ctx.fillStyle = (i + j) % 2 ? "#1B1F33" : "#FFFFFF";
+    ctx.fillRect((i * w) / n, (j * h) / n, w / n + 1, h / n + 1);
+  }
+};
+
+const codeScreen: Draw = (ctx, w, h) => {
+  ctx.fillStyle = "#14182B";
+  ctx.fillRect(0, 0, w, h);
+  ["#7FF3D4", "#FFB37A", "#9BD0FF", "#FFFFFF", "#7FF3D4", "#D9A8FF"].forEach((c, i) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(w * (0.08 + (i % 2) * 0.06), h * (0.14 + i * 0.13), w * (0.3 + ((i * 13) % 5) * 0.1), h * 0.06);
+  });
+};
+
+const VisionLabExtras = () => (
+  <>
+    {/* A coffee by the keyboard. (No chair: the puppy swings wide here when turning to leave.) */}
+    <Cylinder radius={0.06} height={0.12} position={[-6.0, 0.96, 3.3]} color="#FFFFFF" outline={false} />
+
+    {/* Drone hovering over its landing pad (back left). */}
+    <Decal
+      draw={(ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "#2B2F3F";
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, w / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#7FF3D4";
+        ctx.lineWidth = w * 0.03;
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, w * 0.4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `800 ${h * 0.4}px ${DISPLAY_FONT}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("H", w / 2, h / 2);
+      }}
+      size={[1.6, 1.6]}
+      position={[-4.4, -5.2]}
+      pixels={128}
+    />
+    <group position={[-4.4, 1.25, -5.2]} rotation={[0, 0.4, 0]}>
+      <Block size={[0.4, 0.14, 0.4]} position={[0, 0, 0]} color="#F2F4F7" />
+      <Ball radius={0.08} position={[0, -0.06, -0.2]} color="#2B2F3F" outline={false} />
+      {[-1, 1].map((sx) =>
+        [-1, 1].map((sz) => (
+          <group key={`${sx}${sz}`}>
+            <Block size={[0.32, 0.04, 0.05]} position={[sx * 0.24, 0.02, sz * 0.24]} rotation={[0, sx * sz * 0.785, 0]} color="#2B2F3F" outline={false} />
+            <Cylinder radius={0.16} height={0.02} position={[sx * 0.36, 0.08, sz * 0.36]} color="#7FF3D4" glow outline={false} segments={16} />
+          </group>
+        )),
+      )}
+    </group>
+
+    {/* Dataset drives on a low cabinet (back right) and a calibration board by the camera. */}
+    <group position={[4.8, 0, -6.6]}>
+      <Block size={[1.8, 0.8, 0.6]} position={[0, 0.4, 0]} color="#E6E9F0" solid />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <group key={i}>
+          <Block size={[0.24, 0.34, 0.4]} position={[-0.6 + i * 0.3, 0.97, 0]} color={["#3A4060", "#22A58D", "#3A4060", "#7B61C9", "#3A4060"][i]} />
+          <Block size={[0.04, 0.04, 0.02]} position={[-0.6 + i * 0.3, 1.06, 0.21]} color="#7FF3D4" glow outline={false} />
+        </group>
+      ))}
+      <Picture draw={signDraw("DATASETS", { bg: "#22A58D", fg: "#FFFFFF" })} size={[0.9, 0.22]} position={[0, 0.5, 0.31]} />
+    </group>
+    <Decal draw={checkerDraw} size={[1.2, 1.2]} position={[4.4, 3.2]} rotation={0.3} pixels={64} />
+    <OnWall wall="back" at={-4.8} y={1.75}>
+      <Poster draw={stickyWallDraw} size={[2.2, 1.4]} position={[0, 0, 0.02]} frame="#C9CDE0" />
+    </OnWall>
+  </>
+);
+
+const uploadDraw: Draw = (ctx, w, h) => {
+  ctx.fillStyle = "#14182B";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = `700 ${h * 0.2}px ${BODY_FONT}`;
+  ctx.fillText("Uploading claims_archive.zip", w * 0.05, h * 0.3, w * 0.9);
+  ctx.fillStyle = "#2B2F3F";
+  roundRect(ctx, w * 0.05, h * 0.48, w * 0.9, h * 0.22, h * 0.1);
+  ctx.fill();
+  ctx.fillStyle = "#3D7BD9";
+  roundRect(ctx, w * 0.05, h * 0.48, w * 0.9 * 0.87, h * 0.22, h * 0.1);
+  ctx.fill();
+  ctx.fillStyle = "#7FF3D4";
+  ctx.font = `600 ${h * 0.15}px ${BODY_FONT}`;
+  ctx.fillText("4.2 GB · 87% · chunked, resumable", w * 0.05, h * 0.9, w * 0.9);
+};
+
+const VaultExtras = () => (
+  <>
+    {/* Safe-deposit boxes set into the back wall (left of the exhibit). */}
+    <OnWall wall="back" at={-4.8} y={1.5}>
+      <Block size={[2.4, 1.6, 0.12]} position={[0, 0, 0.06]} color="#7D8BA6" />
+      {[0, 1, 2, 3].map((c) =>
+        [0, 1, 2].map((r) => (
+          <group key={`${c}${r}`} position={[-0.84 + c * 0.56, 0.48 - r * 0.48, 0.13]}>
+            <Block size={[0.5, 0.42, 0.03]} position={[0, 0, 0]} color={(c + r) % 3 ? "#B8C0CF" : "#C9A227"} outline={false} />
+            <Ball radius={0.035} position={[0.16, 0, 0.03]} color={INK} outline={false} />
+          </group>
+        )),
+      )}
+    </OnWall>
+
+    {/* Scanning desk (back right) with the upload progress glowing above it. */}
+    <Desk position={[4.6, 0, -6.6]}>
+      <Block size={[0.6, 0.18, 0.4]} position={[-0.35, 0.09, 0]} color="#E6E9F0" />
+      <Block size={[0.42, 0.02, 0.3]} position={[-0.35, 0.19, 0.02]} rotation={[-0.1, 0, 0]} color="#FFFFFF" outline={false} />
+      <Laptop position={[0.4, 0, 0.05]} screen={codeScreen} />
+    </Desk>
+    <OfficeChair position={[4.6, 0, -5.6]} color="#3D7BD9" />
+    <OnWall wall="back" at={4.6} y={2.25}>
+      <Picture draw={uploadDraw} size={[2.4, 0.6]} position={[0, 0, 0.03]} glow />
+    </OnWall>
+
+    {/* Water cooler and a security camera watching the vault. */}
+    <group position={[6.9, 0, 2.2]}>
+      <Block size={[0.5, 1.0, 0.5]} position={[0, 0.5, 0]} color="#E6E9F0" solid />
+      <Cylinder radius={0.22} height={0.5} position={[0, 1.25, 0]} color="#9BD0FF" outline={false} />
+      <Block size={[0.08, 0.06, 0.06]} position={[-0.27, 0.8, 0]} color="#3D7BD9" outline={false} />
+    </group>
+    <OnWall wall="left" at={6.4} y={2.7}>
+      <Block size={[0.12, 0.12, 0.3]} position={[0, 0, 0.15]} color="#2B2F3F" outline={false} />
+      <Block size={[0.24, 0.16, 0.36]} position={[0.05, -0.1, 0.4]} rotation={[0.4, -0.5, 0]} color="#E6E9F0" />
+      <Ball radius={0.03} position={[0.08, -0.04, 0.55]} color="#FF4D4D" glow outline={false} />
+    </OnWall>
+  </>
+);
+
+const VaultExtrasFloor = () => (
+  <Decal
+    draw={(ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#3D7BD9";
+      [0.15, 0.5, 0.85].forEach((x) => {
+        ctx.beginPath();
+        ctx.moveTo(w * (x - 0.1), h * 0.25);
+        ctx.lineTo(w * (x + 0.06), h * 0.5);
+        ctx.lineTo(w * (x - 0.1), h * 0.75);
+        ctx.lineTo(w * (x - 0.04), h * 0.5);
+        ctx.fill();
+      });
+    }}
+    size={[1.6, 0.6]}
+    position={[-5.0, 3.6]}
+    rotation={Math.PI / 2 + 0.6}
+    pixels={64}
+  />
+);
+
+const DepotExtras = () => (
+  <>
+    {/* Racks waiting to be decommissioned (back left). */}
+    {[-5.3, -4.3].map((x) => (
+      <group key={x}>
+        <ServerRack position={[x, 0, -6.9]} height={1.8} />
+        <Picture draw={signDraw("DECOM", { bg: "#D94A3D", fg: "#FFFFFF" })} size={[0.6, 0.2]} position={[x, 1.5, -6.44]} glow />
+      </group>
+    ))}
+    {/* Pallet of old monitors (back right). */}
+    <group position={[3.9, 0, -6.4]}>
+      <Block size={[1.4, 0.14, 1.0]} position={[0, 0.07, 0]} color="#B98552" solid />
+      {[
+        [-0.35, 0.2, 0],
+        [0.35, 0.2, 0.1],
+        [0, 0.62, 0.05],
+      ].map(([x, y, r], i) => (
+        <group key={i} position={[x, 0.14 + y, 0]} rotation={[0, r, 0]}>
+          <Block size={[0.6, 0.4, 0.3]} position={[0, 0.2, 0]} color="#C9CDD6" />
+          <Block size={[0.5, 0.3, 0.01]} position={[0, 0.22, 0.155]} color="#2B2F3F" outline={false} />
+        </group>
+      ))}
+    </group>
+    <OnWall wall="back" at={4.6} y={2.3}>
+      <Picture
+        draw={(ctx, w, h) => {
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = INK;
+          ctx.textAlign = "center";
+          ctx.font = `700 ${h * 0.2}px ${DISPLAY_FONT}`;
+          ctx.fillText("DAYS SINCE LAST INCIDENT", w / 2, h * 0.28, w * 0.9);
+          ctx.fillStyle = "#4C9F45";
+          ctx.font = `800 ${h * 0.52}px ${DISPLAY_FONT}`;
+          ctx.fillText("128", w / 2, h * 0.85);
+        }}
+        size={[1.6, 0.8]}
+        position={[0, 0, 0.03]}
+      />
+    </OnWall>
+
+    {/* Bags of old licences behind the dumpster, and a lectern holding the playbook. */}
+    {[
+      [-6.6, -2.2, 0.34],
+      [-6.0, -2.5, 0.28],
+      [-6.5, -2.8, 0.3],
+    ].map(([x, z, r]) => (
+      <Ball key={`${x}${z}`} radius={r} scale={[1, 1.2, 1]} position={[x, r * 1.1, z]} color="#2B2F3F" detail={2} />
+    ))}
+    <CuboidCollider args={[0.6, 0.4, 0.5]} position={[-6.3, 0.4, -2.5]} />
+    <group position={[6.2, 0, -1.6]} rotation={[0, -Math.PI / 2, 0]}>
+      <Block size={[0.5, 1.0, 0.4]} position={[0, 0.5, 0]} color="#8A5A2B" solid />
+      <Block size={[0.62, 0.06, 0.5]} position={[0, 1.08, 0.02]} rotation={[0.35, 0, 0]} color="#8A5A2B" />
+      <Block size={[0.42, 0.05, 0.3]} position={[0, 1.13, 0.03]} rotation={[0.35, 0, 0]} color="#D94A3D" outline={false} />
+      <Picture draw={signDraw("PLAYBOOK", { bg: "#D94A3D", fg: "#FFFFFF" })} size={[0.36, 0.1]} position={[0, 1.165, 0.04]} rotation={[0.35 - Math.PI / 2, 0, 0]} />
+    </group>
+
+    {/* Recycling arrows painted by the bins. */}
+    <Decal
+      draw={(ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = "#4C9F45";
+        ctx.lineWidth = w * 0.08;
+        ctx.lineCap = "round";
+        for (let i = 0; i < 3; i++) {
+          const a0 = (i * 2 * Math.PI) / 3 + 0.25;
+          ctx.beginPath();
+          ctx.arc(w / 2, h / 2, w * 0.32, a0, a0 + 1.5);
+          ctx.stroke();
+          const a1 = a0 + 1.5;
+          const x = w / 2 + Math.cos(a1) * w * 0.32;
+          const y = h / 2 + Math.sin(a1) * w * 0.32;
+          ctx.fillStyle = "#4C9F45";
+          ctx.beginPath();
+          ctx.moveTo(x + Math.cos(a1 + 1.57) * w * 0.12, y + Math.sin(a1 + 1.57) * w * 0.12);
+          ctx.lineTo(x + Math.cos(a1) * w * 0.1, y + Math.sin(a1) * w * 0.1);
+          ctx.lineTo(x - Math.cos(a1) * w * 0.1, y - Math.sin(a1) * w * 0.1);
+          ctx.fill();
+        }
+      }}
+      size={[1.4, 1.4]}
+      position={[-4.6, 4.4]}
+      pixels={128}
+    />
+  </>
+);
+
 // ---------------------------------------------------------------------------------------------
 
 const THEMES: Record<string, (room: PlacedRoom) => ReactNode> = {
   "graduation-hall": () => <GraduationHall />,
   "checkout-floor": () => <CheckoutFloor />,
-  "vision-lab": () => <VisionLab />,
-  "document-vault": () => <DocumentVault />,
-  "cleanup-depot": () => <CleanupDepot />,
+  "vision-lab": () => (
+    <>
+      <VisionLab />
+      <VisionLabExtras />
+    </>
+  ),
+  "document-vault": () => (
+    <>
+      <DocumentVault />
+      <VaultExtras />
+      <VaultExtrasFloor />
+    </>
+  ),
+  "cleanup-depot": () => (
+    <>
+      <CleanupDepot />
+      <DepotExtras />
+    </>
+  ),
   workshop: () => <Workshop />,
   mailroom: () => <Mailroom />,
   garage: (room) => <Garage room={room} />,

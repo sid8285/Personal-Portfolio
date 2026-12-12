@@ -17,6 +17,10 @@ const state = {
   active: false,
   stuckFor: 0,
   reverseFor: 0,
+  /** Backing round in a three-point turn because the route is behind. */
+  backing: false,
+  /** After backing into something, drive forward a while before trying to back again. */
+  noBackingFor: 0,
 };
 
 const CRUISE = 7;
@@ -89,6 +93,8 @@ export function startAutopilot(from: Point): string | null {
   state.active = true;
   state.stuckFor = 0;
   state.reverseFor = 0;
+  state.backing = false;
+  state.noBackingFor = 0;
   useGalleryStore.getState().setAutopilotRoom(target.def.id);
   return target.def.id;
 }
@@ -154,6 +160,24 @@ export function autopilotInput(
   let steer = Math.max(-1, Math.min(1, error * 2.2));
   let targetSpeed = Math.abs(error) > 0.5 ? TURNING : CRUISE;
   targetSpeed = Math.min(targetSpeed, Math.max(0.8, toEnd * 1.2));
+
+  // Route behind us (parked facing the back wall, door behind): rather than a wide forward U-turn
+  // that clips props, back up while turning until it's in front, then carry on. Reversing with
+  // the wheels turned right swings the nose left, hence the flipped sign.
+  state.noBackingFor = Math.max(0, state.noBackingFor - dt);
+  if (Math.abs(error) > 2.1 && state.noBackingFor === 0) state.backing = true;
+  else if (Math.abs(error) < 1.1) state.backing = false;
+  if (state.backing) {
+    state.stuckFor = Math.abs(speed) < 0.3 ? state.stuckFor + dt : 0;
+    if (state.stuckFor > 1.2) {
+      // Backed into something: give up on backing and turn forward instead.
+      state.stuckFor = 0;
+      state.backing = false;
+      state.noBackingFor = 2.5;
+    } else {
+      return { targetSpeed: -2.2, steer: -Math.sign(error) };
+    }
+  }
 
   // If it's pushing but not moving (nosed into a wall), back up for a moment while steering away.
   if (state.reverseFor > 0) {
