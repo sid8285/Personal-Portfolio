@@ -94,7 +94,7 @@ const TouchControls = ({ actionLabel, actionAccent }: { actionLabel: string | nu
       <Joystick />
       <div className="absolute bottom-[5.2em] right-[1.6em] flex items-end gap-[0.8em]">
         <div className="flex flex-col gap-[0.6em]">
-          <RoundButton label="Sit and wave" onPress={doTrick}>
+          <RoundButton label="Backflip" onPress={doTrick}>
             Trick
           </RoundButton>
           <RoundButton label="Walk to the next room" onPress={nextRoom}>

@@ -8,6 +8,8 @@ import { isTouchDevice } from "../player/touchInput";
 interface TitleScreenProps {
   /** True once the 3D world's code has downloaded. */
   ready: boolean;
+  /** The 3D part couldn't be downloaded. */
+  failed?: boolean;
   onStart: () => void;
   onClassic: () => void;
 }
@@ -148,7 +150,7 @@ const Choice = ({
   </button>
 );
 
-const TitleScreen = ({ ready, onStart, onClassic }: TitleScreenProps) => (
+const TitleScreen = ({ ready, failed, onStart, onClassic }: TitleScreenProps) => (
   <main className="relative flex min-h-screen flex-col overflow-hidden text-[#2B2A33]" style={{ background: PAPER }}>
     <Crumple />
     <Spiral />
@@ -190,7 +192,15 @@ const TitleScreen = ({ ready, onStart, onClassic }: TitleScreenProps) => (
         <Choice
           title="The interactive version"
           blurb="Walk a schnauzer puppy through a gallery of rooms: jobs, projects and more."
-          note={ready ? (isTouchDevice() ? "Joystick to walk · tap to look" : "WASD to walk · E to look · Tab walks you there") : "sharpening the pencils… one sec"}
+          note={
+            failed
+              ? "couldn't load, try the simple one"
+              : ready
+                ? isTouchDevice()
+                  ? "Joystick to walk · tap to look"
+                  : "WASD to walk · E to look · Tab walks you there"
+                : "sharpening the pencils… one sec"
+          }
           doodle={<PuppyDoodle />}
           tilt="rotate-1"
           accent="#FFE0C2"
@@ -198,7 +208,11 @@ const TitleScreen = ({ ready, onStart, onClassic }: TitleScreenProps) => (
           onClick={onStart}
         />
         <p className="font-hand text-[15px] text-[#8A8894]" aria-live="polite">
-          {ready ? "Sound on (N or the speaker button mutes it). You can switch versions any time." : "Loading the 3D gallery in the background…"}
+          {failed
+            ? "The 3D gallery didn't download (are you offline?). Reload to try again."
+            : ready
+              ? "Sound on (N or the speaker button mutes it). You can switch versions any time."
+              : "Loading the 3D gallery in the background…"}
         </p>
         {music?.credit && (
           <p className="font-hand text-[13px] text-[#A3A1AC]">

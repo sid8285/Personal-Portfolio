@@ -184,5 +184,20 @@ same numbers, so the map is always correct.
     Open, Email). Phones and tablets now get the gallery instead of the classic site.
   - Auto-classic stays for no WebGL2, reduced motion and low-power devices.
 
-Next: milestone 7 (loading, performance pass, accessibility check, deploy). The 3D chunk is about
-1 MB gzipped against a ~450 KB budget, so code-splitting and trimming come first.
+## Done 2026-12-12 (evening)
+
+- Sound on by default after Enter; "Space Jazz" (Kevin MacLeod, CC BY 4.0) loops as the music,
+  credited on the title page. Room cues kept. Realistic synthesised bark; unprompted barks.
+- T / Trick button: a backflip. Car turntable is solid. Open golf sim on the Garage back wall.
+- CosmoSim replaces Sid's BlockChain (Orbit Bay: satellite, ground-station dish, results easel).
+- `/classic` is now a minimal research-style homepage (serif text, blue links, one column).
+- Milestone 7 so far: the 3D world downloads behind the title page and never on `/classic`
+  (first load ~74 KB gzipped); a failed download offers the simple site; screen-reader summary
+  in the gallery; real page title and link-preview text.
+
+Still open for milestone 7:
+- The 3D chunk is ~1 MB gzipped against the ~450 KB budget. About 770 KB of that is the Rapier
+  physics engine (its WebAssembly inlined as base64). Options: load Rapier's .wasm as a separate
+  file (~530 KB), or replace Rapier with a small hand-written collision step for the puppy
+  against the static boxes (removes it entirely, but the driving feel has to be re-tuned).
+- Deploy: needs a host and domain decision.

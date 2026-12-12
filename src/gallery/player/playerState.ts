@@ -10,12 +10,12 @@ export const playerState = {
   speed: 0,
   /** When each bark of the latest outburst starts (performance.now() seconds), for the head bob. */
   barkTimes: [] as number[],
-  /** Trick (sit and wave) in progress from trickStart until trickEnd (performance.now() seconds). */
+  /** Trick (a backflip) in progress from trickStart until trickEnd (performance.now() seconds). */
   trickStart: 0,
   trickEnd: 0,
 };
 
-export const TRICK_SECONDS = 2.8;
+export const TRICK_SECONDS = 1.6;
 
 /** 0–1 through the trick, or null when not doing it. */
 export function trickProgress(now = performance.now() / 1000): number | null {

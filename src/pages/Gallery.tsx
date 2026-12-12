@@ -24,14 +24,16 @@ const Gallery = () => {
   const navigate = useNavigate();
   const [useClassic] = useState(shouldUseClassic);
   const [worldReady, setWorldReady] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
     if (useClassic) return;
     let cancelled = false;
-    loadWorld().then(() => {
-      if (!cancelled) setWorldReady(true);
-    });
+    loadWorld().then(
+      () => !cancelled && setWorldReady(true),
+      () => !cancelled && setLoadFailed(true), // e.g. offline: offer the simple site instead
+    );
     return () => {
       cancelled = true;
     };
@@ -48,6 +50,7 @@ const Gallery = () => {
     return (
       <TitleScreen
         ready={worldReady}
+        failed={loadFailed}
         onStart={() => {
           setViewPreference("gallery");
           // This click counts as the gesture browsers need, so sound starts here unless turned off before.
@@ -64,6 +67,11 @@ const Gallery = () => {
 
   return (
     <div className="fixed inset-0 bg-arcade-void">
+      {/* The 3D scene means nothing to a screen reader; say what it is and where the text version is. */}
+      <p className="sr-only">
+        An interactive 3D gallery of Siddhant Srivastava's experience and projects, walked through as a puppy. Every exhibit is also on the simple
+        version of the site, linked by the Classic site button.
+      </p>
       <Suspense fallback={null}>
         <World />
       </Suspense>

@@ -51,7 +51,7 @@ export function bark(delay = 0) {
   if (!useGalleryStore.getState().muted) playBarks(offsets);
 }
 
-/** T and the Trick button: the puppy sits, waves a paw at you with a yip, and gets back up. */
+/** T and the Trick button: the puppy does a backflip and yips as he lands. */
 export function doTrick() {
   const store = useGalleryStore.getState();
   if (store.openExhibit || store.openPhoto || trickProgress() !== null) return;
@@ -59,5 +59,5 @@ export function doTrick() {
   const now = performance.now() / 1000;
   playerState.trickStart = now;
   playerState.trickEnd = now + TRICK_SECONDS;
-  bark(TRICK_SECONDS * 0.45);
+  bark(TRICK_SECONDS * 0.82);
 }

@@ -13,6 +13,8 @@ export const profile = {
   linkedin: "https://www.linkedin.com/in/siddhant-srivastava8285",
   resume: "/resume.pdf",
   headshot: "/sidface.JPG",
+  /** Main picture on the simple (classic) page. */
+  simplePhoto: "/photos/gt-sign.jpg",
 };
 
 export const quickFacts = [
@@ -172,10 +174,11 @@ export const projects: Project[] = [
     },
   },
   {
-    title: "Sid's BlockChain",
-    description: "Using python, I created my very own blockchain from scratch.",
-    technologies: ["Python"],
-    githubUrl: "https://www.github.com/sid8285/blockchain_project",
+    title: "CosmoSim",
+    description:
+      "Georgia Tech team project extending CosmoSim, an open-source simulator of LEO satellite network capacity (IMC 2025), with a congestion-aware beam allocator. I built the evaluation: analysis scripts, tables and figures across 1,680 simulation runs, showing up to 6% more delivered throughput than the best baseline and much less stranded capacity.",
+    technologies: ["Python", "NetworkX", "pandas", "Matplotlib"],
+    githubUrl: "https://github.com/nkim205/CosmoSim",
   },
   {
     title: "Portfolio Website",

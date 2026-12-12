@@ -965,16 +965,26 @@ const BayProp = ({ title }: { title: string }) => {
           <Block size={[0.6, 0.12, 0.4]} position={[0, 0.06, 0.1]} color="#3A4060" />
         </group>
       );
-    case "Sid's BlockChain":
+    case "CosmoSim":
       return (
         <>
-          {[0, 1, 2, 3].map((i) => (
-            <group key={i}>
-              <Block size={[0.45, 0.45, 0.45]} position={[i % 2 ? 0.3 : -0.3, 0.23 + i * 0.47, 0]} rotation={[0, i * 0.3, 0]} color={["#7B61C9", "#3D7BD9", "#22A58D", "#FF8A3D"][i]} />
-              {i > 0 && <Cylinder radius={0.03} height={0.3} position={[0, i * 0.47, 0]} rotation={[0, 0, Math.PI / 2.6]} color="#9AA3B5" outline={false} />}
-            </group>
-          ))}
-          <CuboidCollider args={[0.6, 1, 0.35]} position={[0, 1, 0]} />
+          {/* A satellite on a display stand: bus, two solar wings and a downward dish. */}
+          <Cylinder radius={0.05} height={1.3} position={[0, 0.65, 0]} color="#9AA3B5" outline={false} />
+          <Block size={[0.6, 0.08, 0.6]} position={[0, 0.04, 0]} color="#3A4060" />
+          <group position={[0, 1.55, 0]} rotation={[0, 0.4, 0.12]}>
+            <Block size={[0.42, 0.42, 0.55]} position={[0, 0, 0]} color="#D9D4C7" />
+            <Block size={[0.44, 0.06, 0.4]} position={[0, 0.24, 0]} color="#C9A227" outline={false} />
+            {[-1, 1].map((side) => (
+              <group key={side}>
+                <Block size={[0.3, 0.03, 0.03]} position={[side * 0.36, 0, 0]} color="#9AA3B5" outline={false} />
+                <Block size={[0.85, 0.04, 0.45]} position={[side * 0.92, 0, 0]} color="#2D4E9E" />
+                <Block size={[0.02, 0.045, 0.45]} position={[side * 0.92, 0, 0]} color="#BFE3F2" outline={false} />
+              </group>
+            ))}
+            <Cone radius={0.17} height={0.14} position={[0, -0.3, 0]} rotation={[Math.PI, 0, 0]} color="#F2F4F7" segments={14} />
+            <Ball radius={0.04} position={[0, 0.08, 0.29]} color="#FF2D3F" glow outline={false} />
+          </group>
+          <CuboidCollider args={[0.35, 1, 0.35]} position={[0, 1, 0]} />
         </>
       );
     case "Portfolio Website":
@@ -1043,13 +1053,6 @@ const TrafficCone = ({ position }: { position: V3 }) => (
   </group>
 );
 
-const ChainLink = ({ position, rotation }: { position: V3; rotation: V3 }) => (
-  <mesh position={position} rotation={rotation} castShadow>
-    <torusGeometry args={[0.18, 0.05, 8, 16]} />
-    <meshStandardMaterial color="#9AA3B5" metalness={0.4} roughness={0.4} />
-  </mesh>
-);
-
 /** Floor art painted in front of each project's board. */
 const bayDecal = (title: string): Draw => (ctx, w, h) => {
   ctx.fillStyle = "#DADCE3";
@@ -1091,24 +1094,47 @@ const bayDecal = (title: string): Draw => (ctx, w, h) => {
       ctx.fillText("GOAL", w / 2, h / 2);
       break;
     }
-    case "Sid's BlockChain": {
-      ["#0000", "#00a1", "#03f7", "#1bd2"].forEach((hash, i) => {
-        const x = w * (0.04 + i * 0.245);
-        ctx.fillStyle = ["#7B61C9", "#3D7BD9", "#22A58D", "#FF8A3D"][i];
-        roundRect(ctx, x, h * 0.3, w * 0.19, h * 0.4, 10);
+    case "CosmoSim": {
+      // Earth's limb with a hex grid of ground cells and beams from two satellites.
+      ctx.fillStyle = "#3D7BD9";
+      ctx.beginPath();
+      ctx.arc(w / 2, h * 2.1, h * 1.55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 9; i++) {
+        const cx = w * (0.14 + i * 0.09);
+        const cy = h * (0.78 + Math.abs(i - 4) * 0.035);
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) ctx.lineTo(cx + Math.cos((k * Math.PI) / 3) * h * 0.06, cy + Math.sin((k * Math.PI) / 3) * h * 0.06);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      [
+        [0.3, 0.2],
+        [0.68, 0.16],
+      ].forEach(([sx, sy], i) => {
+        ctx.fillStyle = "rgba(242,194,48,0.35)";
+        ctx.beginPath();
+        ctx.moveTo(w * sx, h * sy);
+        ctx.lineTo(w * (sx - 0.1), h * 0.8);
+        ctx.lineTo(w * (sx + 0.1), h * 0.8);
+        ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = "#FFFFFF";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.font = `700 ${h * 0.11}px ${BODY_FONT}`;
-        ctx.fillText(hash, x + w * 0.095, h * 0.5);
-        if (i < 3) {
-          ctx.strokeStyle = INK;
-          ctx.lineWidth = 6;
+        ctx.fillStyle = INK;
+        ctx.fillRect(w * sx - 12, h * sy - 8, 24, 16);
+        ctx.fillStyle = "#2D4E9E";
+        ctx.fillRect(w * sx - 40, h * sy - 4, 22, 8);
+        ctx.fillRect(w * sx + 18, h * sy - 4, 22, 8);
+        if (i === 0) {
+          // Inter-satellite link
+          ctx.strokeStyle = "#FF8A3D";
+          ctx.setLineDash([8, 6]);
           ctx.beginPath();
-          ctx.moveTo(x + w * 0.19, h * 0.5);
-          ctx.lineTo(x + w * 0.245, h * 0.5);
+          ctx.moveTo(w * 0.3 + 40, h * 0.2);
+          ctx.lineTo(w * 0.68 - 40, h * 0.16);
           ctx.stroke();
+          ctx.setLineDash([]);
         }
       });
       break;
@@ -1177,15 +1203,48 @@ const BayExtras = ({ title }: { title: string }) => {
           <TrafficCone position={[2.0, 0, 5.2]} />
         </>
       );
-    case "Sid's BlockChain":
+    case "CosmoSim":
       return (
         <>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <ChainLink key={i} position={[-2.2 + i * 0.3, 0.05, 5.1]} rotation={[i % 2 ? 0 : Math.PI / 2, 0, i % 2 ? 0 : 0]} />
-          ))}
-          <Block size={[0.45, 0.45, 0.45]} position={[-3.3, 0.23, 0.8]} rotation={[0, 0.5, 0]} color="#7B61C9" solid />
-          <Block size={[0.35, 0.35, 0.35]} position={[-3.3, 0.63, 0.8]} rotation={[0, 0.9, 0]} color="#22A58D" />
+          {/* A ground-station dish tipped up at the sky. */}
+          <group position={[-3.3, 0, 0.8]}>
+            <Block size={[0.5, 0.5, 0.5]} position={[0, 0.25, 0]} color="#9AA3B5" solid />
+            <Cylinder radius={0.06} height={0.5} position={[0, 0.7, 0]} color="#C9CDD6" outline={false} />
+            <group position={[0, 1.05, 0]} rotation={[-0.7, 0, 0]}>
+              <Cylinder radius={0.55} radiusTop={0.55} height={0.06} position={[0, 0, 0]} color="#F2F4F7" segments={20} />
+              <Cylinder radius={0.02} height={0.5} position={[0, 0.25, 0]} color={INK} outline={false} />
+              <Ball radius={0.05} position={[0, 0.5, 0]} color="#FF2D3F" glow outline={false} />
+            </group>
+          </group>
+          {/* User terminals waiting to deploy: a flat dish on a crate. */}
           <Crate position={[2.0, 0.3, 5.2]} size={0.6} rotation={0.4} />
+          <group position={[2.0, 0.62, 5.2]} rotation={[0, 0.4, 0]}>
+            <Block size={[0.5, 0.05, 0.36]} position={[0, 0.03, 0]} rotation={[-0.35, 0, 0]} color="#F2F4F7" />
+          </group>
+          {/* A results chart on an easel: proposed allocator vs the best baseline. */}
+          <group position={[-2.1, 0, 5.2]} rotation={[0, 0.3, 0]}>
+            {[-0.25, 0.25].map((x) => (
+              <Block key={x} size={[0.05, 1.3, 0.05]} position={[x, 0.65, -0.12]} rotation={[0.18, 0, 0]} color="#B98552" outline={false} />
+            ))}
+            <Picture
+              draw={(ctx, w, h) => {
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fillRect(0, 0, w, h);
+                ctx.fillStyle = INK;
+                ctx.font = `700 ${h * 0.09}px ${BODY_FONT}`;
+                ctx.fillText("Delivered Gbps", w * 0.08, h * 0.14);
+                [0.55, 0.6, 0.72, 0.78].forEach((v, i) => {
+                  ctx.fillStyle = i % 2 ? "#FF8A3D" : "#9AA3B5";
+                  ctx.fillRect(w * (0.12 + i * 0.21), h * (0.9 - v * 0.8), w * 0.15, h * v * 0.8);
+                });
+              }}
+              size={[0.7, 0.55]}
+              position={[0, 1.05, -0.08]}
+              rotation={[-0.18, 0, 0]}
+              pixels={96}
+            />
+            <CuboidCollider args={[0.35, 0.6, 0.15]} position={[0, 0.6, -0.1]} />
+          </group>
         </>
       );
     case "Portfolio Website":
@@ -1224,7 +1283,7 @@ const BayExtras = ({ title }: { title: string }) => {
 const BAY_NAMES: Record<string, string> = {
   "Trade Lens": "Trading Bay",
   BORD: "Goal Bay",
-  "Sid's BlockChain": "Block Yard",
+  CosmoSim: "Orbit Bay",
   "Portfolio Website": "Workbench",
   "Edge Sync Platform": "Server Corner",
 };
@@ -1403,8 +1462,10 @@ const Garage = ({ room }: { room: PlacedRoom }) => {
         <Block size={[0.5, 0.3, 0.3]} position={[0.9, 1.11, 0]} color="#D94A3D" />
       </group>
 
-      {/* Back-right: a little project car up on blocks, and the garage sign. */}
-      <group position={[16, 0, -hd + 2.4]} rotation={[0, -0.25, 0]}>
+      {/* Back-right: an open golf simulator, screen on the back wall. */}
+      <GolfSim position={[16.2, 0, -hd]} />
+      {/* Front-right, opposite the show car: a little project car up on blocks. */}
+      <group position={[15.4, 0, 6.6]} rotation={[0, -0.25, 0]}>
         <Block size={[1.6, 0.5, 2.6]} position={[0, 0.75, 0]} color="#7B61C9" solid />
         <Block size={[1.3, 0.45, 1.3]} position={[0, 1.2, -0.2]} color="#9B85E0" />
         <Block size={[1.2, 0.35, 0.02]} position={[0, 1.22, 0.46]} rotation={[-0.3, 0, 0]} color="#BFE3F2" outline={false} />
@@ -1420,12 +1481,11 @@ const Garage = ({ room }: { room: PlacedRoom }) => {
       <Picture
         draw={signDraw("THE GARAGE", { bg: "#1B1F33", fg: "#FF8A3D", subtitle: "every project gets a bay" })}
         size={[4, 1.1]}
-        position={[16, 1.75, -hd + 0.02]}
+        position={[hw - 0.02, 1.85, -7.4]}
+        rotation={[0, -Math.PI / 2, 0]}
         glow
       />
       <SportsCarDisplay position={[-15.6, 0, 6.6]} scale={1.45} />
-      {/* Front-right, opposite the car: a golf simulator bay. */}
-      <GolfSim position={[15.2, 0, 6.4]} />
       <Plant position={[hw - 1, 0, -hd + 1]} />
       <Plant position={[-hw + 1, 0, -hd + 1]} />
       <Plant position={[hw - 1, 0, 4.5]} />
