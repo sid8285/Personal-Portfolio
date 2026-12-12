@@ -1416,8 +1416,8 @@ const Garage = ({ room }: { room: PlacedRoom }) => {
         <Picture key={`${px}${pz}`} draw={oilDraw} size={[1.4, 1.0]} position={[px, 0.011, pz]} rotation={[-Math.PI / 2, 0, r]} pixels={48} />
       ))}
 
-      {/* Roll-up doors on the front wall, either side of the doorway. */}
-      {[-1, 1].map((side) => (
+      {/* Roll-up door on the front wall left of the doorway (the golf screen covers the right one). */}
+      {[-1].map((side) => (
         <group key={side} position={[side * 12.5, 1.15, hd - 0.02]} rotation={[0, Math.PI, 0]}>
           <Picture draw={rollUpDoorDraw} size={[5, 2.2]} position={[0, 0, 0]} pixels={64} />
         </group>
@@ -1462,10 +1462,10 @@ const Garage = ({ room }: { room: PlacedRoom }) => {
         <Block size={[0.5, 0.3, 0.3]} position={[0.9, 1.11, 0]} color="#D94A3D" />
       </group>
 
-      {/* Back-right: an open golf simulator, screen on the back wall. */}
-      <GolfSim position={[16.2, 0, -hd]} />
-      {/* Front-right, opposite the show car: a little project car up on blocks. */}
-      <group position={[15.4, 0, 6.6]} rotation={[0, -0.25, 0]}>
+      {/* Front-right: an open golf simulator, its screen over the right roll-up door. */}
+      <GolfSim position={[12.5, 0, hd]} rotation={Math.PI} />
+      {/* Back-right: a little project car up on blocks, and the garage sign. */}
+      <group position={[16, 0, -hd + 2.4]} rotation={[0, -0.25, 0]}>
         <Block size={[1.6, 0.5, 2.6]} position={[0, 0.75, 0]} color="#7B61C9" solid />
         <Block size={[1.3, 0.45, 1.3]} position={[0, 1.2, -0.2]} color="#9B85E0" />
         <Block size={[1.2, 0.35, 0.02]} position={[0, 1.22, 0.46]} rotation={[-0.3, 0, 0]} color="#BFE3F2" outline={false} />
@@ -1481,8 +1481,7 @@ const Garage = ({ room }: { room: PlacedRoom }) => {
       <Picture
         draw={signDraw("THE GARAGE", { bg: "#1B1F33", fg: "#FF8A3D", subtitle: "every project gets a bay" })}
         size={[4, 1.1]}
-        position={[hw - 0.02, 1.85, -7.4]}
-        rotation={[0, -Math.PI / 2, 0]}
+        position={[16, 1.75, -hd + 0.02]}
         glow
       />
       <SportsCarDisplay position={[-15.6, 0, 6.6]} scale={1.45} />

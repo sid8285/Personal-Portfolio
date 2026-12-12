@@ -17,53 +17,53 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 const Classic = () => (
   <div className="min-h-screen bg-white text-[#222]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
     <main className="mx-auto max-w-[780px] px-5 py-10 text-[17px] leading-relaxed sm:py-14">
-      <header className="flex flex-col-reverse gap-6 sm:flex-row sm:items-start sm:justify-between">
-        <div className="sm:max-w-[430px]">
-          <h1 className="text-[2rem] font-normal leading-tight">{profile.name}</h1>
-          <p className="mt-4">
-            I'm a master's student in Computer Science (Computing Systems) at{" "}
-            <a className={linkClass} href="https://www.gatech.edu" target="_blank" rel="noreferrer">
-              Georgia Tech
-            </a>
-            , where I also did my bachelor's in AI. I've interned as a software engineer at NCR Voyix, Centene and World Wide Technology, and I do research
-            on computer vision for maternal health and on capacity in LEO satellite networks.
-          </p>
-          <p className="mt-4">
-            <a className={linkClass} href={`mailto:${profile.email}`}>
-              Email
-            </a>
-            {" / "}
-            <a className={linkClass} href={profile.resume} target="_blank" rel="noreferrer">
-              Resume
-            </a>
-            {" / "}
-            <a className={linkClass} href={profile.github} target="_blank" rel="noreferrer">
-              GitHub
-            </a>
-            {" / "}
-            <a className={linkClass} href={profile.linkedin} target="_blank" rel="noreferrer">
-              LinkedIn
-            </a>
-            {" / "}
-            <Link className={linkClass} to="/" onClick={() => setViewPreference("gallery")}>
-              Interactive version
-            </Link>
-          </p>
-          <p className="mt-2 text-[15px] text-[#555]">
-            {profile.location} · {profile.email} ·{" "}
-            <a className={linkClass} href={profile.phone.href}>
-              {profile.phone.display}
-            </a>
-          </p>
-        </div>
+      <header>
+        <h1 className="text-[2rem] font-normal leading-tight">{profile.name}</h1>
         <img
           src={profile.simplePhoto}
           alt={`${profile.name} sitting on the Georgia Tech GT sign in graduation robes`}
-          className="w-full max-w-[300px] self-start rounded-sm sm:w-[280px]"
+          className="mt-5 w-full rounded-sm"
+          width={1400}
+          height={933}
           onError={(event) => {
             event.currentTarget.src = profile.headshot;
           }}
         />
+        <p className="mt-4">
+          I'm a master's student in Computer Science (Computing Systems) at{" "}
+          <a className={linkClass} href="https://www.gatech.edu" target="_blank" rel="noreferrer">
+            Georgia Tech
+          </a>
+          , where I also did my bachelor's in AI. I've interned as a software engineer at NCR Voyix, Centene and World Wide Technology, and I do research
+          on computer vision for maternal health and on capacity in LEO satellite networks.
+        </p>
+        <p className="mt-4">
+          <a className={linkClass} href={`mailto:${profile.email}`}>
+            Email
+          </a>
+          {" / "}
+          <a className={linkClass} href={profile.resume} target="_blank" rel="noreferrer">
+            Resume
+          </a>
+          {" / "}
+          <a className={linkClass} href={profile.github} target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+          {" / "}
+          <a className={linkClass} href={profile.linkedin} target="_blank" rel="noreferrer">
+            LinkedIn
+          </a>
+          {" / "}
+          <Link className={linkClass} to="/" onClick={() => setViewPreference("gallery")}>
+            Interactive version
+          </Link>
+        </p>
+        <p className="mt-2 text-[15px] text-[#555]">
+          {profile.location} · {profile.email} ·{" "}
+          <a className={linkClass} href={profile.phone.href}>
+            {profile.phone.display}
+          </a>
+        </p>
       </header>
 
       <Section title="Projects">

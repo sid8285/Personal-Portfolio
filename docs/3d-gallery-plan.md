@@ -195,9 +195,13 @@ same numbers, so the map is always correct.
   (first load ~74 KB gzipped); a failed download offers the simple site; screen-reader summary
   in the gallery; real page title and link-preview text.
 
+Physics engine size (done): `@dimforge/rapier3d-compat` is aliased to `src/gallery/rapier.ts`,
+which uses the plain `@dimforge/rapier3d` build with its .wasm as a separate file
+(vite-plugin-wasm, build target es2022). 3D chunk ~293 KB gzipped plus a 1.4 MB .wasm
+(~530 KB compressed in transit), cached separately. The host must serve .wasm as
+`application/wasm` and compress it.
+
 Still open for milestone 7:
-- The 3D chunk is ~1 MB gzipped against the ~450 KB budget. About 770 KB of that is the Rapier
-  physics engine (its WebAssembly inlined as base64). Options: load Rapier's .wasm as a separate
-  file (~530 KB), or replace Rapier with a small hand-written collision step for the puppy
-  against the static boxes (removes it entirely, but the driving feel has to be re-tuned).
-- Deploy: needs a host and domain decision.
+- Deploy: needs a host and domain decision. When deploying: SPA fallback to index.html (so
+  /classic survives a refresh), absolute og:image URL, and nosniff / frame-ancestors /
+  Referrer-Policy / HSTS headers (CSP must allow Google Fonts).

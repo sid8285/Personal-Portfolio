@@ -7,8 +7,10 @@ import { Ball, Block, Cylinder, Picture, type V3 } from "./parts";
 // The group's origin is the foot of the wall; the screen faces +z, into the room.
 
 const FRAME = "#22252E";
-const SCREEN_W = 3.6;
-const SCREEN_H = 1.9;
+// Sized to cover a roll-up door panel (5 × 2.2 m) on a 2.4 m wall.
+const SCREEN_W = 5.2;
+const SCREEN_H = 2.0;
+const PAD = 0.2;
 
 const fairwayDraw: Draw = (ctx, w, h) => {
   // Sky
@@ -103,12 +105,12 @@ const Club = ({ x, tilt, wood }: { x: number; tilt: number; wood?: boolean }) =>
 export const GolfSim = ({ position, rotation = 0 }: { position: V3; rotation?: number }) => (
   <group position={position} rotation={[0, rotation, 0]}>
     {/* Screen on the wall, in a dark border, with a padded strip along the floor below it. */}
-    <Block size={[SCREEN_W + 0.16, SCREEN_H + 0.16, 0.06]} position={[0, 0.25 + SCREEN_H / 2, 0.03]} color={FRAME} outline={false} />
-    <Picture draw={fairwayDraw} size={[SCREEN_W, SCREEN_H]} position={[0, 0.25 + SCREEN_H / 2, 0.065]} glow pixels={256} />
-    <Block size={[SCREEN_W + 0.16, 0.25, 0.18]} position={[0, 0.125, 0.09]} color="#2E323D" outline={false} />
+    <Block size={[SCREEN_W + 0.16, SCREEN_H + 0.16, 0.06]} position={[0, PAD + SCREEN_H / 2, 0.03]} color={FRAME} outline={false} />
+    <Picture draw={fairwayDraw} size={[SCREEN_W, SCREEN_H]} position={[0, PAD + SCREEN_H / 2, 0.065]} glow pixels={256} />
+    <Block size={[SCREEN_W + 0.16, PAD, 0.18]} position={[0, PAD / 2, 0.09]} color="#2E323D" outline={false} />
 
     {/* Hitting area: turf strip leading to the mat, ball on a tee. */}
-    <Block size={[3.0, 0.02, 3.2]} position={[0, 0.01, 2.2]} color="#3E9A5C" outline={false} />
+    <Block size={[SCREEN_W - 0.4, 0.02, 3.6]} position={[0, 0.01, 2.0]} color="#3E9A5C" outline={false} />
     <Block size={[1.6, 0.05, 1.2]} position={[0, 0.03, 3.2]} color="#2F7D4A" outline={false} />
     <Block size={[0.5, 0.06, 1.2]} position={[0.45, 0.035, 3.2]} color="#4BAE6A" outline={false} />
     <Cylinder radius={0.012} height={0.05} position={[0.45, 0.09, 3.0]} color="#F2C230" outline={false} segments={6} />
@@ -149,7 +151,7 @@ export const GolfSim = ({ position, rotation = 0 }: { position: V3; rotation?: n
       ))}
     </group>
 
-    {/* Sign above the screen. */}
+    {/* Name painted on the turf. */}
     <Picture
       draw={(ctx, w, h) => {
         ctx.fillStyle = INK;
@@ -160,9 +162,9 @@ export const GolfSim = ({ position, rotation = 0 }: { position: V3; rotation?: n
         ctx.textBaseline = "middle";
         ctx.fillText("SWING BAY", w / 2, h / 2, w * 0.92);
       }}
-      size={[1.4, 0.24]}
-      position={[0, 0.25 + SCREEN_H + 0.2, 0.04]}
-      glow
+      size={[1.8, 0.32]}
+      position={[0, 0.025, 1.0]}
+      rotation={[-Math.PI / 2, 0, 0]}
     />
 
     {/* Only the bag and the projector stand are solid; the hitting area is open. */}
