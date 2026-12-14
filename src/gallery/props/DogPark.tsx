@@ -132,7 +132,8 @@ const AgilityJump = ({ position, rotation = 0 }: { position: V3; rotation?: numb
 const WaterBowl = ({ position }: { position: V3 }) => (
   <group position={position}>
     <Cylinder radius={0.3} radiusTop={0.36} height={0.14} position={[0, 0.07, 0]} color="#2E9BD6" />
-    <Cylinder radius={0.3} height={0.02} position={[0, 0.13, 0]} color="#9AD8F5" outline={false} />
+    {/* Water sits a little above the rim: level with it, the two surfaces flicker (z-fighting). */}
+    <Cylinder radius={0.31} height={0.01} position={[0, 0.148, 0]} color="#9AD8F5" outline={false} />
   </group>
 );
 
@@ -744,7 +745,8 @@ const DogPark = ({ room }: { room: PlacedRoom }) => {
 
       <Doghouse accent={accent} />
       <PawOfFame />
-      <group position={[-HALF + 0.04, 1.7, 3.6]} rotation={[0, Math.PI / 2, 0]}>
+      {/* Middle of the left wall, clear of the tree by the gate and the doghouse. */}
+      <group position={[-HALF + 0.04, 1.7, 0.4]} rotation={[0, Math.PI / 2, 0]}>
         <Poster draw={signDraw("DOG PARK", { bg: accent, fg: "#FFFFFF", subtitle: "Leash optional · Sign the guestbook" })} size={[2.6, 0.95]} position={[0, 0, 0]} />
       </group>
 
