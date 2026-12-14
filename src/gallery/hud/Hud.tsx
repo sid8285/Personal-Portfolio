@@ -89,6 +89,9 @@ const Hud = () => {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // Typing in a field (the guestbook's name box) isn't a shortcut; only Esc still closes.
+      const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
+      if (typing && event.code !== "Escape") return;
       const store = useGalleryStore.getState();
       // Tab would otherwise move keyboard focus around the page.
       if (event.code === "Tab" && !store.openExhibit) event.preventDefault();

@@ -4,8 +4,8 @@ import type { Group } from "three";
 import { Ball, Block, type V3 } from "../props/parts";
 import { playerState, trickProgress } from "./playerState";
 
-// The player: a toy-style schnauzer puppy. It faces -z like the vehicle it rides on (the physics
-// is still the ray-cast car underneath); its legs trot with the speed and its tail never stops.
+// The player: a toy-style schnauzer puppy. It faces -z like its physics body (see Rover); its legs
+// trot with the speed and its tail never stops.
 
 const COAT = "#6F7378"; // salt-and-pepper grey
 const DARK = "#43464C";

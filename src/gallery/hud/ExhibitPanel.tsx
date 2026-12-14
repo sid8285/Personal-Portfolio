@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { education, profile, skillGroups } from "@/data/portfolio";
 import { rooms } from "@/data/rooms";
 import type { Exhibit } from "../exhibitLayout";
+import GuestbookPanel from "./GuestbookPanel";
 
 // The slide-in detail panel for an exhibit. Real DOM: selectable text, working links, and
 // readable by screen readers. Everything comes from portfolio.ts.
@@ -146,6 +147,8 @@ function Body({ exhibit }: { exhibit: Exhibit }) {
           </Section>
         </>
       );
+    case "guestbook":
+      return <GuestbookPanel accent={accent} />;
     case "project": {
       const { project } = content;
       return (

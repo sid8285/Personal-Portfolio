@@ -1,6 +1,6 @@
 import { profile } from "@/data/portfolio";
 import { hallPhotos, zones } from "@/data/rooms";
-import { photos } from "./exhibitLayout";
+import { exhibits, photos } from "./exhibitLayout";
 import { HALL_WALL_X, hallPhotoSpots } from "./hallSpots";
 import { placedRooms } from "./layout";
 import { useGalleryStore } from "./store";
@@ -10,7 +10,7 @@ import { roomFrame } from "./props/parts";
 // exhibit panel. They share the "near" prompt and the E key with exhibits, and win when both are
 // in range.
 
-export type InteractableKind = "github" | "email" | "resume" | "photo";
+export type InteractableKind = "github" | "email" | "resume" | "photo" | "guestbook";
 
 export interface Interactable {
   id: string;
@@ -102,6 +102,36 @@ function mailroomItems(): Interactable[] {
   }));
 }
 
-export const interactables = [...mailroomItems(), ...photoItems()];
+/** Where the doghouse sits in the Dog Park's local frame (see props/DogPark.tsx). */
+export const DOGHOUSE_LOCAL: [number, number] = [-5.2, -2.4];
+
+/** The doghouse with the sign-in book: opens the guestbook panel. */
+function dogParkItems(): Interactable[] {
+  const room = placedRooms.find((r) => r.def.id === "dog-park");
+  const board = exhibits.find((exhibit) => exhibit.roomId === "dog-park");
+  if (!room || !board) return [];
+  const frame = roomFrame(room);
+  const cos = Math.cos(frame.rotationY);
+  const sin = Math.sin(frame.rotationY);
+  const toWorld = (x: number, z: number) => ({ x: frame.position[0] + x * cos + z * sin, z: frame.position[2] - x * sin + z * cos });
+  const [x, z] = DOGHOUSE_LOCAL;
+  return [
+    {
+      id: "guestbook:doghouse",
+      roomId: room.def.id,
+      kind: "guestbook",
+      verb: "Sign",
+      title: "the guestbook",
+      hint: "leave your name",
+      accent: room.def.accent,
+      position: toWorld(x, z),
+      rotationY: frame.rotationY,
+      standPoint: toWorld(x, z + 2.4),
+      run: () => useGalleryStore.getState().openPanel(board.id),
+    },
+  ];
+}
+
+export const interactables = [...mailroomItems(), ...dogParkItems(), ...photoItems()];
 
 export const interactableById = (id: string | null) => interactables.find((item) => item.id === id) ?? null;
