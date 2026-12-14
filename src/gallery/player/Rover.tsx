@@ -25,12 +25,12 @@ const MASS = 60; // heavy enough to nudge loose props, not be nudged by them
 // On phones and tablets everything is calmer: a small screen held close makes the same speed
 // feel much faster, and a thumb on a joystick is less precise than a key.
 const TOUCH = isTouchDevice();
-const MAX_SPEED = TOUCH ? 5.5 : 7.5; // m/s, a happy trot
-const MAX_REVERSE = TOUCH ? 2.2 : 3; // backing up: slower, but no wind-up
-const ACCELERATION = TOUCH ? 9 : 20; // m/s²: up to speed in about a third of a second (two thirds on touch)
-const DECELERATION = TOUCH ? 16 : 28; // stops (or switches direction) quicker than it starts
+const MAX_SPEED = TOUCH ? 6.5 : 7.5; // m/s, a happy trot
+const MAX_REVERSE = TOUCH ? 2.6 : 3; // backing up: slower, but no wind-up
+const ACCELERATION = TOUCH ? 14 : 20; // m/s²: up to speed in about a third of a second (half a second on touch)
+const DECELERATION = TOUCH ? 22 : 28; // stops (or switches direction) quicker than it starts
 const TURN_AT_REST = 3.4; // rad/s: a full about-turn in under a second
-const TURN_AT_SPEED = TOUCH ? 1.9 : 2.4; // a little gentler at a full trot, so the camera doesn't whip
+const TURN_AT_SPEED = TOUCH ? 2.2 : 2.4; // a little gentler at a full trot, so the camera doesn't whip
 const TURN_RESPONSE = 14; // how fast turning starts and stops
 
 // Body shape: a rounded box from the floor up to the shoulders (rounded so it slides over

@@ -28,8 +28,8 @@ const Joystick = () => {
       y /= length;
     }
     setKnob({ x, y });
-    // Speed: past the dead zone it grows from 0 rather than jumping, along a curve, so half-way
-    // out is about a quarter speed and only the edge is a full trot.
+    // Speed: past the dead zone it grows from 0 rather than jumping, along a gentle curve, so
+    // half-way out is about a third of full speed and the edge is a full trot.
     const length2 = Math.min(1, Math.hypot(x, y));
     const push = length2 < DEAD_ZONE ? 0 : (length2 - DEAD_ZONE) / (1 - DEAD_ZONE);
     const forwardPart = length2 > 0 ? -y / length2 : 0; // 1 straight up, -1 straight down
@@ -40,7 +40,7 @@ const Joystick = () => {
     const angle = length2 > 0 ? Math.acos(Math.min(1, Math.abs(forwardPart))) : 0; // 0 up/down … π/2 sideways
     const bend = Math.max(0, (angle - STRAIGHT) / (Math.PI / 2 - STRAIGHT));
     touchInput.active = true;
-    touchInput.throttle = Math.sign(throttle) * throttle * throttle;
+    touchInput.throttle = Math.sign(throttle) * Math.abs(throttle) ** 1.5;
     touchInput.steer = push > 0 ? -Math.sign(x) * push * bend : 0;
     if (touchInput.throttle || touchInput.steer) stopAutopilot();
   };
