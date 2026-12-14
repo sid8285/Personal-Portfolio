@@ -27,11 +27,11 @@ backend.guestbook.addEnvironment("GUESTBOOK_TABLE", table.tableName);
 // Salts the daily network hashes. A new one each deploy is fine: they only need to agree within a day.
 backend.guestbook.addEnvironment("GUESTBOOK_SALT", randomBytes(16).toString("hex"));
 
-// Where the site lives: only pages from these addresses may sign. Amplify's own address for this
-// branch is added automatically; add a custom domain (or several, comma-separated) in the Amplify
-// console under Hosting → Environment variables as GUESTBOOK_ALLOWED_ORIGINS, e.g.
-// https://example.com,https://www.example.com. In a local sandbox (no Amplify app) the local dev
-// servers are allowed instead.
+// Where the site lives: only pages from these addresses may sign. The site's domain and Amplify's
+// own address for the branch are built in; more can be added (comma-separated) in the Amplify
+// console under Hosting → Environment variables as GUESTBOOK_ALLOWED_ORIGINS. In a local sandbox
+// (no Amplify app) the local dev servers are allowed instead.
+const SITE_ORIGINS = ["https://siddhant-srivastava.com", "https://www.siddhant-srivastava.com"];
 const amplifyOrigin =
   process.env.AWS_APP_ID && process.env.AWS_BRANCH
     ? `https://${process.env.AWS_BRANCH.replace(/[^a-zA-Z0-9-]/g, "-")}.${process.env.AWS_APP_ID}.amplifyapp.com`
@@ -41,7 +41,7 @@ const customOrigins = (process.env.GUESTBOOK_ALLOWED_ORIGINS ?? "")
   .map((origin) => origin.trim().replace(/\/+$/, ""))
   .filter(Boolean);
 const allowedOrigins = amplifyOrigin
-  ? [amplifyOrigin, ...customOrigins]
+  ? [...SITE_ORIGINS, amplifyOrigin, ...customOrigins]
   : ["http://localhost:8080", "http://localhost:4173", "http://localhost:5173", ...customOrigins];
 backend.guestbook.addEnvironment("GUESTBOOK_ALLOWED_ORIGINS", allowedOrigins.join(","));
 
