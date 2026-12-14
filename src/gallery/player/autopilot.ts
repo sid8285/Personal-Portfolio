@@ -1,4 +1,5 @@
 import { rooms, zones } from "@/data/rooms";
+import { isTouchDevice } from "./touchInput";
 import { exhibits } from "../exhibitLayout";
 import { hallRect, placedRooms, roomAt, type PlacedRoom } from "../layout";
 import { useGalleryStore } from "../store";
@@ -21,7 +22,7 @@ const state = {
   aboutTurn: 0,
 };
 
-const CRUISE = 7;
+const CRUISE = isTouchDevice() ? 5.5 : 7; // the same calmer top speed as walking on touch screens (see Rover)
 const LOOKAHEAD = 2.6;
 const MIN_AIM = 1.5; // never steer for a point closer than this
 const TURNING = 3;

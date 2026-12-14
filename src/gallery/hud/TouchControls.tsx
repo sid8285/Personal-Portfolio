@@ -26,9 +26,13 @@ const Joystick = () => {
       y /= length;
     }
     setKnob({ x, y });
-    const dead = (v: number) => (Math.abs(v) < DEAD_ZONE ? 0 : v);
+    // Past the dead zone, input grows from 0 rather than jumping to 0.15. Speed follows a curve:
+    // half-way out is about a quarter speed, so a small push is a gentle walk and only the edge is
+    // a full trot. Turning stays straight-line, so it's as quick as before.
+    const dead = (v: number) => (Math.abs(v) < DEAD_ZONE ? 0 : (Math.sign(v) * (Math.abs(v) - DEAD_ZONE)) / (1 - DEAD_ZONE));
+    const throttle = dead(-y);
     touchInput.active = true;
-    touchInput.throttle = dead(-y);
+    touchInput.throttle = Math.sign(throttle) * throttle * throttle;
     touchInput.steer = dead(-x);
     if (touchInput.throttle || touchInput.steer) stopAutopilot();
   };
