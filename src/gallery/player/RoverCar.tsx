@@ -1,6 +1,7 @@
 // Phones and tablets: the puppy as it is on the live site, riding a ray-cast car underneath
 // (see Rover for the walking version computers get). Kept as it was because it runs and feels
-// right on phones; only the joystick's steering (TouchControls) differs.
+// right on phones. Differences from live: the joystick steers by angle (TouchControls), and it can
+// turn on the spot.
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls } from "@react-three/drei";
@@ -57,6 +58,11 @@ const COAST_BRAKE = 0.25; // rolling resistance when no throttle
 const STEER_AT_REST = 0.55; // max steering angle (rad) when slow…
 const STEER_AT_SPEED = 0.22; // …and at top speed, so fast turns stay controllable
 const STEER_RESPONSE = 8; // how fast the wheels turn toward the target angle
+// Turning on the spot: with no throttle (joystick pushed sideways), the puppy spins round where it
+// stands instead of needing a three-point turn. Only below SPIN_BELOW m/s, so it never skids.
+const SPIN_RATE = 3; // rad/s at full sideways push: about-turn in about a second
+const SPIN_BELOW = 1.2;
+const SPIN_RESPONSE = 10; // how fast the spin starts and stops
 
 const WHEELS: { position: [number, number, number]; front: boolean }[] = [
   { position: [WHEEL_X, MOUNT_Y, -WHEEL_Z], front: true },
@@ -80,6 +86,7 @@ const RoverCar = ({ position = [0, 0, 0] }: RoverProps) => {
   const body = useRef<RapierRigidBody>(null);
   const vehicle = useRef<VehicleController | null>(null);
   const steering = useRef(0);
+  const spin = useRef(0);
   const upsideDownFor = useRef(0);
   const [, getKeys] = useKeyboardControls<Control>();
 
@@ -170,6 +177,16 @@ const RoverCar = ({ position = [0, 0, 0] }: RoverProps) => {
       controller.setWheelSteering(i, front ? steering.current : 0);
     });
     controller.updateVehicle(dt, undefined, ROVER_GROUPS);
+
+    // Spin on the spot when steering with no throttle (after the vehicle's own tyre forces, so
+    // they don't cancel it); hold the brakes so it turns in place rather than rolling.
+    const spinning = !pilot && throttle === 0 && Math.abs(speed) < SPIN_BELOW;
+    spin.current += ((spinning ? steerInput * SPIN_RATE : 0) - spin.current) * Math.min(1, SPIN_RESPONSE * dt);
+    if (Math.abs(spin.current) > 0.01) {
+      const w = chassis.angvel();
+      chassis.setAngvel({ x: w.x, y: spin.current, z: w.z }, true);
+      if (spinning) WHEELS.forEach((_, i) => controller.setWheelBrake(i, BRAKE));
+    }
 
     // If the rover ends up on its side or roof for a moment, set it back on its wheels.
     up.set(0, 1, 0).applyQuaternion(rotation);
