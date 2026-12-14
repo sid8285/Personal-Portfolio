@@ -51,17 +51,19 @@ const SIDE_GRIP = 1; // sideways friction stiffness
 
 const ENGINE_FORCE = 140; // per wheel (all-wheel drive)
 const REVERSE_FORCE = 90;
-const MAX_SPEED = 8; // m/s; engine force fades out approaching this
-const MAX_REVERSE = 3.5;
+const MAX_SPEED = 6.5; // m/s; engine force fades out approaching this (live: 8)
+const MAX_REVERSE = 3; // (live: 3.5)
 const BRAKE = 2; // per wheel, active braking
 const COAST_BRAKE = 0.25; // rolling resistance when no throttle
 const STEER_AT_REST = 0.55; // max steering angle (rad) when slow…
 const STEER_AT_SPEED = 0.22; // …and at top speed, so fast turns stay controllable
 const STEER_RESPONSE = 8; // how fast the wheels turn toward the target angle
-// Turning on the spot: with no throttle (joystick pushed sideways), the puppy spins round where it
-// stands instead of needing a three-point turn. Only below SPIN_BELOW m/s, so it never skids.
+// Turning on the spot: pushed mostly sideways while slow, the puppy spins round where it stands
+// instead of needing a three-point turn. The spin fades out as throttle or speed builds, so a
+// diagonal push spins a little and then steers like normal.
 const SPIN_RATE = 3; // rad/s at full sideways push: about-turn in about a second
-const SPIN_BELOW = 1.2;
+const SPIN_BELOW = 2; // m/s: no spin at or above this speed
+const SPIN_THROTTLE = 0.5; // no spin at or above this much throttle
 const SPIN_RESPONSE = 10; // how fast the spin starts and stops
 
 const WHEELS: { position: [number, number, number]; front: boolean }[] = [
@@ -178,14 +180,19 @@ const RoverCar = ({ position = [0, 0, 0] }: RoverProps) => {
     });
     controller.updateVehicle(dt, undefined, ROVER_GROUPS);
 
-    // Spin on the spot when steering with no throttle (after the vehicle's own tyre forces, so
-    // they don't cancel it); hold the brakes so it turns in place rather than rolling.
-    const spinning = !pilot && throttle === 0 && Math.abs(speed) < SPIN_BELOW;
-    spin.current += ((spinning ? steerInput * SPIN_RATE : 0) - spin.current) * Math.min(1, SPIN_RESPONSE * dt);
+    // Spin on the spot when steering slowly with little throttle (after the vehicle's own tyre
+    // forces, so they don't cancel it). With no throttle at all, hold the brakes so it turns in
+    // place rather than rolling.
+    const spinWeight = pilot
+      ? 0
+      : Math.max(0, 1 - Math.abs(throttle) / SPIN_THROTTLE) * Math.max(0, 1 - Math.abs(speed) / SPIN_BELOW);
+    spin.current += (steerInput * SPIN_RATE * spinWeight - spin.current) * Math.min(1, SPIN_RESPONSE * dt);
     if (Math.abs(spin.current) > 0.01) {
       const w = chassis.angvel();
-      chassis.setAngvel({ x: w.x, y: spin.current, z: w.z }, true);
-      if (spinning) WHEELS.forEach((_, i) => controller.setWheelBrake(i, BRAKE));
+      // Never slow a turn the wheels are already making.
+      const y = Math.abs(spin.current) > Math.abs(w.y) || Math.sign(spin.current) !== Math.sign(w.y) ? spin.current : w.y;
+      chassis.setAngvel({ x: w.x, y, z: w.z }, true);
+      if (throttle === 0) WHEELS.forEach((_, i) => controller.setWheelBrake(i, BRAKE));
     }
 
     // If the rover ends up on its side or roof for a moment, set it back on its wheels.
