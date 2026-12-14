@@ -183,15 +183,6 @@ const TitleScreen = ({ ready, failed, onStart, onClassic }: TitleScreenProps) =>
         </div>
 
         <Choice
-          title="The simple version"
-          blurb="A clean one-page portfolio. Quick to skim."
-          note="best on phones · 1 minute read"
-          doodle={<PageDoodle />}
-          tilt="-rotate-1"
-          accent="#BFE3F2"
-          onClick={onClassic}
-        />
-        <Choice
           title="The interactive version"
           blurb="Walk a schnauzer puppy through a gallery of rooms: jobs, projects and more."
           note={
@@ -204,10 +195,19 @@ const TitleScreen = ({ ready, failed, onStart, onClassic }: TitleScreenProps) =>
                 : "sharpening the pencils… one sec"
           }
           doodle={<PuppyDoodle />}
-          tilt="rotate-1"
+          tilt="-rotate-1"
           accent="#FFE0C2"
           disabled={!ready}
           onClick={onStart}
+        />
+        <Choice
+          title="The simple version"
+          blurb="A clean one-page portfolio. Quick to skim."
+          note="best on phones · 1 minute read"
+          doodle={<PageDoodle />}
+          tilt="rotate-1"
+          accent="#BFE3F2"
+          onClick={onClassic}
         />
         <p className="font-hand text-[15px] text-[#8A8894]" aria-live="polite">
           {failed
