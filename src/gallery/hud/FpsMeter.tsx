@@ -18,7 +18,9 @@ const FpsMeter = () => {
       worst = Math.max(worst, now - last);
       last = now;
       if (now - since >= 1000) {
-        if (label.current) label.current.textContent = `${Math.round((frames * 1000) / (now - since))} fps · worst ${Math.round(worst)} ms`;
+        const canvas = document.querySelector("canvas");
+        const size = canvas ? ` · ${canvas.width}×${canvas.height}` : "";
+        if (label.current) label.current.textContent = `${Math.round((frames * 1000) / (now - since))} fps · worst ${Math.round(worst)} ms${size}`;
         frames = 0;
         worst = 0;
         since = now;
