@@ -30,7 +30,7 @@ const MAX_REVERSE = TOUCH ? 2.2 : 3; // backing up: slower, but no wind-up
 const ACCELERATION = TOUCH ? 9 : 20; // m/s²: up to speed in about a third of a second (two thirds on touch)
 const DECELERATION = TOUCH ? 16 : 28; // stops (or switches direction) quicker than it starts
 const TURN_AT_REST = 3.4; // rad/s: a full about-turn in under a second
-const TURN_AT_SPEED = 2.4; // a little gentler at a full trot, so the camera doesn't whip
+const TURN_AT_SPEED = TOUCH ? 1.9 : 2.4; // a little gentler at a full trot, so the camera doesn't whip
 const TURN_RESPONSE = 14; // how fast turning starts and stops
 
 // Body shape: a rounded box from the floor up to the shoulders (rounded so it slides over
