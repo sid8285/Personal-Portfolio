@@ -28,8 +28,7 @@ const TURNING = 3;
 const TURN_RATE = 2.6; // rad/s the puppy can comfortably turn while walking (see Rover)
 const INSIDE = 3; // waypoint this far into a room past its doorway
 const DEEP = 6; // where to line up on a doorway's axis before leaving a room
-const SWING = 3; // swing to this far across the hall before turning into a side door
-const LEAD = 4.5; // start the turn this far before the door
+const OUTSIDE = 2.5; // a point this far out from a doorway, on its axis, lines the puppy up with it
 
 /** Unit direction from a room's doorway into the room. */
 function inward({ door, rect }: PlacedRoom): Point {
@@ -40,28 +39,23 @@ function inward({ door, rect }: PlacedRoom): Point {
 const hallX = (hallRect.minX + hallRect.maxX) / 2;
 const clampHallZ = (z: number) => Math.min(hallRect.maxZ - 2, Math.max(hallRect.minZ + 1.5, z));
 
-/** Waypoints out of a room into the hall, heading `dir` (-1 north, 1 south). */
-function exitPath(room: PlacedRoom, dir: number): Point[] {
+/** Waypoints out of a room into the hall. */
+function exitPath(room: PlacedRoom): Point[] {
   const into = inward(room);
   const along = (d: number) => ({ x: room.door.x + into.x * d, z: room.door.z + into.z * d });
-  // Line up on the doorway's axis well inside the room (the rover is usually parked facing the
-  // back wall, so this is where it turns round), then leave straight through the middle.
-  const path = [along(DEEP), along(1), along(-2.5)];
-  if (room.door.along === "z") path.push({ x: hallX - into.x * SWING, z: clampHallZ(room.door.z + dir * LEAD) });
-  return path;
+  // Line up on the doorway's axis well inside the room (clear of the props along the walls), then
+  // leave straight through the middle. From just outside the door the puppy heads straight on: no
+  // wide swing across the hall, since it can turn on the spot.
+  return [along(DEEP), along(1), along(-OUTSIDE)];
 }
 
-/** Waypoints from the hall into a room, arriving `dir` (-1 heading north, 1 heading south). */
-function entryPath(room: PlacedRoom, dir: number): Point[] {
+/** Waypoints from the hall into a room. */
+function entryPath(room: PlacedRoom): Point[] {
   const into = inward(room);
   const inside = { x: room.door.x + into.x * INSIDE, z: room.door.z + into.z * INSIDE };
   if (room.door.along === "x") return [{ x: hallX, z: clampHallZ(room.door.z + 3) }, inside];
-  // Swing to the far side of the hall short of the door, line up on the doorway's axis, go through.
-  return [
-    { x: hallX - into.x * SWING, z: clampHallZ(room.door.z - dir * LEAD) },
-    { x: room.door.x - into.x * 2.5, z: room.door.z },
-    inside,
-  ];
+  // Walk straight to just outside the door, on its axis, then through.
+  return [{ x: room.door.x - into.x * OUTSIDE, z: room.door.z }, inside];
 }
 
 /** The next room after the current one that hasn't been visited (or simply the next room). */
@@ -78,13 +72,11 @@ export function startAutopilot(from: Point): string | null {
 
   const here = roomAt(from.x, from.z);
   const current = placedRooms.find((room) => room.def.id === here);
-  const startZ = current ? current.door.z : from.z;
-  const dir = target.door.z < startZ ? -1 : 1;
   // Facing doorways across the hall line up, so drive straight from one room into the other.
   const across = current && current.door.along === "z" && target.door.along === "z" && current.door.z === target.door.z;
   const path: Point[] = across
-    ? [exitPath(current, dir)[0], entryPath(target, dir).at(-1) as Point]
-    : [...(current ? exitPath(current, dir) : []), ...entryPath(target, dir)];
+    ? [exitPath(current)[0], entryPath(target).at(-1) as Point]
+    : [...(current ? exitPath(current) : []), ...entryPath(target)];
   const exhibit = exhibits.find((e) => e.roomId === target.def.id);
   if (exhibit) path.push(exhibit.standPoint);
 
