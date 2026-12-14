@@ -9,6 +9,7 @@ import { DAY_SECONDS, STATUSES, type Entry, type Status, type Store } from "./co
 //   ENTRY#hidden / <entry id>   taken down
 //   VISITOR#<hash> / -          one per browser, kept for good
 //   NETWORK#<hash> / -          entries from one network today (expires)
+//   BLOCK#<hash> / -            entries from one provider's block of addresses today (expires)
 //   SITE#<day> / -              entries from everyone today (expires)
 // An entry id starts with the time it was signed, so each list reads newest first.
 
@@ -37,7 +38,7 @@ export function dynamoStore(tableName: string): Store {
       return (result.Items ?? []).map((item) => toEntry(item, status));
     },
 
-    async add({ entry, visitorKey, networkKey, siteKey, nowSeconds, networkLimit, siteLimit }) {
+    async add({ entry, visitorKey, networkKey, blockKey, siteKey, nowSeconds, networkLimit, blockLimit, siteLimit }) {
       const counter = (pk: string, limit: number) => ({
         Update: {
           TableName: tableName,
@@ -60,6 +61,7 @@ export function dynamoStore(tableName: string): Store {
                 },
               },
               counter(`NETWORK#${networkKey}`, networkLimit),
+              counter(`BLOCK#${blockKey}`, blockLimit),
               counter(`SITE#${siteKey}`, siteLimit),
               { Put: { TableName: tableName, Item: { pk: partition(entry.status), sk: entry.id, name: entry.name, at: entry.at } } },
             ],
@@ -76,7 +78,8 @@ export function dynamoStore(tableName: string): Store {
           return { ok: false, reason: "visitor", existing: { id: String(old.id ?? ""), name: String(old.name ?? ""), at: String(old.at ?? ""), status } };
         }
         if (failed(1)) return { ok: false, reason: "network" };
-        if (failed(2)) return { ok: false, reason: "site" };
+        if (failed(2)) return { ok: false, reason: "block" };
+        if (failed(3)) return { ok: false, reason: "site" };
         throw error;
       }
     },

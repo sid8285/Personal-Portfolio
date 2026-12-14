@@ -10,7 +10,11 @@ import { checkName } from "./rules";
 //   - one entry per browser (its random visitor id, stored only as a hash),
 //   - at most NETWORK_DAILY_LIMIT a day from one network (an IPv4 address, or an IPv6 /64 block,
 //     which is what one home connection gets), stored only as a salted daily hash that expires,
-//   - at most SITE_DAILY_LIMIT a day in all, so the list can't be flooded from many networks,
+//   - at most BLOCK_DAILY_LIMIT a day from one provider's block of addresses (an IPv4 /24 or an
+//     IPv6 /48), so one host or one batch of cheap addresses can't use up the site's day,
+//   - at most SITE_DAILY_LIMIT a day in all, so the list can't be flooded from many networks.
+//     Filling it now takes SITE_DAILY_LIMIT / BLOCK_DAILY_LIMIT separate blocks (a CAPTCHA would
+//     be the next step if that ever happens),
 //   - names checked by rules.ts. Borderline names, and anything that looks like a bot (a hidden
 //     field filled in, or sent too fast), are saved but held for review rather than shown or
 //     dropped, so a real visitor is never told "you're in" when they aren't.
@@ -22,7 +26,8 @@ import { checkName } from "./rules";
 // entry to public, review or hidden. See scripts/guestbook-admin.ts.
 
 export const NETWORK_DAILY_LIMIT = 3;
-export const SITE_DAILY_LIMIT = 100;
+export const BLOCK_DAILY_LIMIT = 10;
+export const SITE_DAILY_LIMIT = 300;
 export const DAY_SECONDS = 24 * 60 * 60;
 const MIN_FORM_MS = 1500;
 const LIST_LIMIT = 500;
@@ -39,7 +44,7 @@ export interface Entry {
   status: Status;
 }
 
-export type AddResult = { ok: true } | { ok: false; reason: "visitor"; existing: Entry } | { ok: false; reason: "network" | "site" };
+export type AddResult = { ok: true } | { ok: false; reason: "visitor"; existing: Entry } | { ok: false; reason: "network" | "block" | "site" };
 
 export interface Store {
   /** Entries with the given status, newest first. */
@@ -49,9 +54,11 @@ export interface Store {
     entry: Entry;
     visitorKey: string;
     networkKey: string;
+    blockKey: string;
     siteKey: string;
     nowSeconds: number;
     networkLimit: number;
+    blockLimit: number;
     siteLimit: number;
   }): Promise<AddResult>;
   /** Moves an entry to another status. False if there's no such entry. */
@@ -84,16 +91,30 @@ export interface Config {
 
 const hash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 32);
 
-/** What counts as one network: an IPv4 address, or the first 64 bits of an IPv6 address. */
-export function networkOf(ip: string): string {
-  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-  if (mapped) return mapped[1];
-  if (!ip.includes(":")) return ip;
+/** An IPv6 address's eight groups, written out in full (lower case, no leading zeros). */
+function ipv6Groups(ip: string): string[] {
   const [head, tail = ""] = ip.toLowerCase().split("::");
   const left = head ? head.split(":") : [];
   const right = tail ? tail.split(":") : [];
-  const groups = [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
-  return groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, "")).join(":") + "::/64";
+  return [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right].map((group) => group.replace(/^0+(?=.)/, ""));
+}
+
+const ipv4Of = (ip: string) => ip.match(/^(?:::ffff:)?(\d+\.\d+\.\d+\.\d+)$/i)?.[1];
+
+/** What counts as one network: an IPv4 address, or the first 64 bits of an IPv6 address. */
+export function networkOf(ip: string): string {
+  const v4 = ipv4Of(ip);
+  if (v4) return v4;
+  if (!ip.includes(":")) return ip;
+  return ipv6Groups(ip).slice(0, 4).join(":") + "::/64";
+}
+
+/** One provider's block of addresses: an IPv4 /24, or an IPv6 /48. */
+export function blockOf(ip: string): string {
+  const v4 = ipv4Of(ip);
+  if (v4) return v4.split(".").slice(0, 3).join(".") + ".0/24";
+  if (!ip.includes(":")) return ip;
+  return ipv6Groups(ip).slice(0, 3).join(":") + "::/48";
 }
 
 /** Public view of an entry: no id, no status. */
@@ -160,9 +181,11 @@ export async function handle(request: Request, store: Store, config: Config): Pr
     entry,
     visitorKey: hash(`visitor:${visitorId}`),
     networkKey: hash(`network:${day}:${config.salt}:${networkOf(request.sourceIp)}`),
+    blockKey: hash(`block:${day}:${config.salt}:${blockOf(request.sourceIp)}`),
     siteKey: day,
     nowSeconds: Math.floor(now.getTime() / 1000),
     networkLimit: NETWORK_DAILY_LIMIT,
+    blockLimit: BLOCK_DAILY_LIMIT,
     siteLimit: SITE_DAILY_LIMIT,
   });
   if (result.ok) return json(201, { entry: ownEntry(entry) });
@@ -170,6 +193,7 @@ export async function handle(request: Request, store: Store, config: Config): Pr
     case "visitor":
       return json(409, { message: "You've already signed from this browser.", entry: ownEntry(result.existing) });
     case "network":
+    case "block":
       return json(429, { message: "Lots of paw prints from your network today. Try again tomorrow." });
     case "site":
       return json(429, { message: "The guestbook's had a busy day. Try again tomorrow!" });
@@ -231,14 +255,13 @@ export function memoryStore(): Store {
     async list(status, limit) {
       return entries.filter((entry) => entry.status === status).slice(0, limit);
     },
-    async add({ entry, visitorKey, networkKey, siteKey, networkLimit, siteLimit }) {
+    async add({ entry, visitorKey, networkKey, blockKey, siteKey, networkLimit, blockLimit, siteLimit }) {
       const existing = visitors.get(visitorKey);
       if (existing) return { ok: false, reason: "visitor", existing };
-      if ((counters.get(`n:${networkKey}`) ?? 0) >= networkLimit) return { ok: false, reason: "network" };
-      if ((counters.get(`s:${siteKey}`) ?? 0) >= siteLimit) return { ok: false, reason: "site" };
+      const limits = [[`n:${networkKey}`, networkLimit, "network"], [`b:${blockKey}`, blockLimit, "block"], [`s:${siteKey}`, siteLimit, "site"]] as const;
+      for (const [key, limit, reason] of limits) if ((counters.get(key) ?? 0) >= limit) return { ok: false, reason };
       visitors.set(visitorKey, entry);
-      counters.set(`n:${networkKey}`, (counters.get(`n:${networkKey}`) ?? 0) + 1);
-      counters.set(`s:${siteKey}`, (counters.get(`s:${siteKey}`) ?? 0) + 1);
+      for (const [key] of limits) counters.set(key, (counters.get(key) ?? 0) + 1);
       entries.unshift(entry);
       return { ok: true };
     },

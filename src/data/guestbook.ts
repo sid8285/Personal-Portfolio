@@ -87,7 +87,15 @@ export const useGuestbook = create<GuestbookState>((set, get) => ({
       const response = await fetch(GUESTBOOK_URL, { headers: { accept: "application/json" } });
       if (!response.ok) throw new Error(String(response.status));
       const data = (await response.json()) as { entries: GuestbookEntry[] };
-      set({ status: "ready", entries: data.entries ?? [] });
+      const entries = data.entries ?? [];
+      // This browser's held entry has been approved if it's on the public list now.
+      const { mine } = get();
+      if (mine?.pending && entries.some((e) => e.name === mine.name && e.at === mine.at)) {
+        const approved = { name: mine.name, at: mine.at };
+        rememberSigned(approved);
+        set({ mine: approved });
+      }
+      set({ status: "ready", entries });
     } catch {
       set({ status: "offline" });
     }

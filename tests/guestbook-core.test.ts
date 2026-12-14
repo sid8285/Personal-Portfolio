@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID } from "node:crypto";
-import { handle, memoryStore, networkOf, NETWORK_DAILY_LIMIT, SITE_DAILY_LIMIT, type Store } from "../amplify/functions/guestbook/core";
+import { blockOf, BLOCK_DAILY_LIMIT, handle, memoryStore, networkOf, NETWORK_DAILY_LIMIT, SITE_DAILY_LIMIT, type Store } from "../amplify/functions/guestbook/core";
 
 // The guestbook server's spam limits, origin check and moderation, against the in-memory store.
 // Run with `npm test`.
@@ -55,9 +55,19 @@ test("three a day per network, IPv6 counted by /64 block", async () => {
   assert.equal(networkOf("::ffff:10.0.0.1"), "10.0.0.1");
 });
 
+test("ten a day per block of addresses (IPv4 /24, IPv6 /48)", async () => {
+  const store = memoryStore();
+  for (let i = 0; i < BLOCK_DAILY_LIMIT; i++) assert.equal((await sign(store, visitor(`Pup ${String.fromCharCode(65 + i)}`), { ip: `2001:db8:7:${i}::1` })).status, 201);
+  assert.equal((await sign(store, visitor("Pup Z"), { ip: "2001:db8:7:ff::1" })).status, 429);
+  assert.equal((await sign(store, visitor("Pup Y"), { ip: "2001:db8:8::1" })).status, 201);
+  assert.equal(blockOf("2001:0db8:0007:00ff::1"), "2001:db8:7::/48");
+  assert.equal(blockOf("::ffff:10.1.2.3"), "10.1.2.0/24");
+  assert.equal(blockOf("10.1.2.3"), "10.1.2.0/24");
+});
+
 test("a site-wide daily cap, reset the next day", async () => {
   const store = memoryStore();
-  for (let i = 0; i < SITE_DAILY_LIMIT; i++) await sign(store, visitor(`Visitor ${String.fromCharCode(65 + (i % 26))}${Math.floor(i / 26)}`), { ip: `10.0.${i}.1` });
+  for (let i = 0; i < SITE_DAILY_LIMIT; i++) await sign(store, visitor(`Visitor ${String.fromCharCode(65 + (i % 26))}${Math.floor(i / 26)}`), { ip: `10.${Math.floor(i / 200)}.${i % 200}.1` });
   assert.equal((await sign(store, visitor("One More"), { ip: "10.9.9.9" })).status, 429);
   assert.equal((await sign(store, visitor("One More"), { ip: "10.9.9.9", now: new Date("2026-12-15T12:00:00Z") })).status, 201);
 });

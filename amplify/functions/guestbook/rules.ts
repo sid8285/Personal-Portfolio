@@ -15,7 +15,9 @@ import { englishDataset, englishRecommendedTransformers, RegExpMatcher } from "o
 //
 // Matching sees through the usual tricks: letters from other alphabets that look Latin (Cyrillic
 // "р", Greek "κ", small caps "ᴜ"), number and symbol swaps (sh1t, 8utt), stretched letters
-// (fuuuck), spacing and dots (f.u.c.k), and reversed words (kcuf). The lists are tested in
+// (fuuuck), spacing and dots (f.u.c.k), letters that draw as punctuation (fʼuck), and reversed
+// words (kcuf). A word that mixes Latin with another alphabet, or uses an unusual Latin letter
+// (ƙ, ɯ), is held for review even when it matches nothing. The lists are tested in
 // tests/guestbook-rules.test.ts: when something new gets through, add it there and here.
 
 export const NAME_MAX = 24;
@@ -54,14 +56,24 @@ const LOOKALIKES: Record<string, string> = {
   ɡ: "g", ı: "i", ȷ: "j", ꓑ: "p", ꓐ: "b", ꓚ: "c", ꓓ: "d", ꓰ: "e", ꓝ: "f", ꓖ: "g", ꓧ: "h", ꓲ: "i", ꓗ: "k",
   ꓡ: "l", ꓟ: "m", ꓠ: "n", ꓳ: "o", ꓣ: "r", ꓢ: "s", ꓔ: "t", ꓴ: "u", ꓦ: "v", ꓪ: "w", ꓫ: "x", ꓬ: "y", ꓜ: "z",
   "ߋ": "o", "߀": "o",
+  // Unusual Latin letters, Armenian and Canadian syllabics that pass for plain letters
+  "ƙ": "k", "ɯ": "w", "ꝑ": "p", "ɑ": "a", "ɩ": "i", "ʋ": "u", "ɦ": "h", "ɱ": "m", "ɲ": "n", "ʂ": "s", "ʈ": "t",
+  "ɗ": "d", "ɓ": "b", "ƈ": "c", "ɠ": "g", "ƥ": "p", "ʠ": "q", "ɽ": "r", "ȥ": "z", "ɛ": "e", "ɔ": "o",
+  "օ": "o", "ս": "u", "ո": "n", "ց": "g", "հ": "h", "ᑭ": "p", "ᑯ": "d", "ᕼ": "h", "ᑕ": "c", "ᗪ": "d",
+  "ᒪ": "l", "ᗰ": "m", "ᑎ": "n", "ᔕ": "s", "ᗷ": "b", "ᖴ": "f", "ᑌ": "u", "ᐯ": "v", "ᗯ": "w",
   // Number swaps
   "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "6": "b", "7": "t", "8": "b", "9": "g",
 };
 
+// Letters that draw as an apostrophe, a dot or a dash rather than a letter: Unicode's "modifier
+// letters" (ʼ ʹ ˈ ˑ ʻ, the Arabic stretcher ـ, Japanese 々 and ー) and a few dot-like ones (ᐧ ꞏ).
+// They're fine in a name (Hawaiʻi, Ōno ー), but ignored when matching, or "fʼuck" would get through.
+const SILENT_LETTERS = /[\p{Lm}ᐧᐨꞏ]/gu;
+
 /** Lower case, no accents, look-alikes mapped to plain Latin letters. */
 function skeleton(text: string): string {
   let out = "";
-  for (const char of text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()) {
+  for (const char of text.normalize("NFKD").replace(/\p{M}/gu, "").replace(SILENT_LETTERS, "").toLowerCase()) {
     const code = char.codePointAt(0) ?? 0;
     // Enclosed letters 🄰-🅉, 🅐-🅩, 🅰-🆉 (Unicode normalisation leaves these alone).
     if (code >= 0x1f130 && code <= 0x1f149) out += String.fromCharCode(97 + code - 0x1f130);
@@ -70,6 +82,37 @@ function skeleton(text: string): string {
     else out += LOOKALIKES[char] ?? char;
   }
   return out;
+}
+
+// Latin letters beyond plain a–z (once accents are removed) that real names use. Any other Latin
+// letter (ƙ, ɯ, ꝑ, small capitals...) is more likely a disguise, so the name is held for review.
+const NAME_LATIN = new Set([..."ßøæœłđðþıŋħɛɔəɖƒʒ"]);
+
+/** Held for review: a word mixing Latin with another alphabet, or an unusual Latin letter. */
+function looksDisguised(name: string): boolean {
+  for (const word of name.replace(SILENT_LETTERS, "").split(/[^\p{L}\p{M}]+/u)) {
+    const latin = /\p{Script=Latin}/u.test(word);
+    if (latin && /(?![\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}])\p{L}/u.test(word)) return true;
+    for (const char of word.match(/\p{Script=Latin}/gu) ?? []) {
+      const base = char.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+      if (!/^[a-z]+$/.test(base) && !NAME_LATIN.has(base)) return true;
+    }
+  }
+  return false;
+}
+
+/** Digits from any script as plain 0–9 (Arabic-Indic "٨٨" is still 88). */
+function asciiDigits(text: string): string {
+  return text.replace(/\p{Nd}/gu, (digit) => {
+    // Unicode digits come in runs of ten, 0 to 9: count back to the start of the run.
+    let code = digit.codePointAt(0) ?? 48;
+    let value = 0;
+    while (value < 9 && /\p{Nd}/u.test(String.fromCodePoint(code - 1))) {
+      code -= 1;
+      value += 1;
+    }
+    return String(value);
+  });
 }
 
 // --- Word lists --------------------------------------------------------------------------------
@@ -84,38 +127,41 @@ const REJECT_ROOTS = [
   "asshat", "assface", "asshole", "jackass", "dumbass", "smartass", "fatass", "badass", "pussy", "whore", "jizz",
   "dildo", "blowjob", "handjob", "rimjob", "cumshot", "buttplug", "ballsack", "nutsack", "titties", "boobies",
   "molest", "pedophil", "schlong", "biatch", "biotch", "beyotch", "bastard", "deeznuts", "ligma", "sugma", "bofa",
-  "poop", "booty",
-  // Slurs
-  "nigg", "fagg", "retard", "wetback", "raghead", "towelhead", "chinaman", "beaner",
+  "poop", "booty", "shemale",
+  // Slurs ("nigg" and "fagg" alone would catch Niggli and Faggin: those are held for review below)
+  "nigger", "niggah", "nigguh", "niggur", "nigga", "niqqa", "niqqer", "faggot", "faggit", "fagget", "retard",
+  "wetback", "raghead", "towelhead", "chinaman", "beaner", "jigaboo", "porchmonkey", "chingchong", "libtard",
+  "mongoloid",
   // Hate
-  "hitler", "siegheil", "whitepower", "wpww", "kkk",
+  "hitler", "siegheil", "whitepower", "whitepride", "masterrace", "wpww", "kkk", "rahowa", "zyklon", "gasthe",
   // Harassment
-  "killyourself", "killurself", "gokill", "killall", "suckmy", "eatmy", "lickmy", "joemama", "yomama", "yourmom",
+  "killyourself", "killurself", "unaliveyourself", "unaliveurself", "neckyourself", "neckurself", "gokill", "killall", "suckmy", "eatmy", "lickmy", "joemama", "yomama", "yourmom",
   "urmom", "yourmother",
 ];
 
 const REJECT_WORDS = [
   // Swearing
-  "shit", "shits", "shitty", "shite", "cunt", "kunt", "cnut", "cock", "cocks", "ass", "azz", "arse", "fag",
+  "shit", "shits", "shitty", "shite", "cunt", "kunt", "cnut", "cock", "ass", "azz", "arse", "fag",
   "bitch", "bitchy", "bitches", "slut", "sluts", "slutty", "fuk", "fuq", "phuk", "damn", "dammit", "goddamn",
   "crap", "crappy", "bollocks", "bugger", "prick", "twat", "wank", "wanker", "douche", "douchebag", "skank", "thot",
   // Sexual terms
   "porn", "porno", "cum", "sex", "sexy", "nude", "nudes", "xxx", "tits", "titty", "boob", "boobs", "penis", "vagina",
-  "clit", "vulva", "scrotum", "testicle", "testicles", "erection", "orgasm", "orgy", "anus", "sperm", "semen",
+  "clit", "vulva", "scrotum", "testicle", "testicles", "erection", "orgasm", "orgy", "anus", "sperm",
   "horny", "boner", "milf", "dilf", "rape", "rapist", "pedo", "sixtynine",
   // Slurs
-  "spic", "chink", "kike", "tranny", "gook", "paki", "tard", "spaz", "nigga", "niger",
+  "spic", "chink", "tranny", "trannie", "trannies", "gook", "tard", "spaz", "niger", "niga", "nigas", "nibba",
+  "darkie", "darkies", "redskin", "redskins", "squaw", "wop", "wops",
   // Hate
-  "nazi", "nazis", "heil",
+  "nazis",
   // Harassment
   "kys", "kms", "godie",
   // Potty words and playground insults
-  "poo", "poos", "poopy", "pooper", "peepee", "pees", "weewee", "butts", "butthole", "butthead", "buttface",
+  "poos", "poopy", "pooper", "peepee", "pees", "weewee", "butthole", "butthead", "buttface",
   "fart", "farts", "farty", "turd", "turds", "booger", "boogers", "snot", "barf", "puke", "vomit", "diarrhea",
-  "diarrhoea", "toilet", "potty", "stinky", "smelly", "idiot", "stupid", "dumb", "moron", "loser", "ugly",
+  "diarrhoea", "toilet", "potty", "stinky", "smelly", "idiot", "stupid", "dumb", "loser", "ugly",
   "fatso", "fatty", "sucks", "sucker", "weirdo",
   // Chat abbreviations
-  "wtf", "stfu", "gtfo", "fk", "fck", "fml", "lmfao", "omfg", "mf", "mofo", "smd", "gfy", "ffs", "wth", "bj",
+  "wtf", "stfu", "gtfo", "fck", "fml", "lmfao", "omfg", "mofo", "smd", "gfy", "ffs", "wth",
   "nsfw", "dafuq",
 ];
 
@@ -124,6 +170,8 @@ const REVIEW_ROOTS = [
   "mikehunt", "hughjass", "bendover", "hugginkiss", "seymourbutz", "mikeoxlong", "mikelitoris", "philmccracken",
   "hughgrection", "anitabath", "alcoholic", "moelester", "ivanatinkle", "waynekerr", "harrybalz", "harryballs",
   "jackmehoff", "dixnormous", "godie", "diesid", "suck", "fraud", "scam", "fake",
+  // Inside real surnames (Niggli, Faggin, Faggioli), but rude everywhere else
+  "nigg", "fagg", "onlyfans",
 ];
 
 /** Whole words held for review: rude in English but also real names, or the owner's name and titles. */
@@ -131,6 +179,11 @@ const REVIEW_WORDS = [
   // Real names that are also rude words
   "butt", "fu", "dick", "dicks", "dyke", "hoe", "hoes", "wee", "pee", "anal", "hell", "piss", "pissed", "tit",
   "homo", "gypsy", "negro", "coon", "cripple", "jerk", "adolf", "isis", "sob", "pos", "af", "die",
+  "butts", "cocks", "heil", "moron", "nazi", "kike", "semen", "poo", "paki", "nikka", "sambo", "dago",
+  // Initials that are also abbreviations (BJ Novak, MF Doom)
+  "bj", "mf", "fk", "pp",
+  // Ordinary words or names that are sometimes used to hurt
+  "reich", "osama", "stalin", "queer", "jew", "jews", "monkey", "cocaine",
   // The site's owner and staff titles
   "sid", "siddhant", "srivastava", "admin", "administrator", "moderator", "mod", "mods", "owner", "official",
   "staff", "support", "webmaster", "root",
@@ -160,8 +213,9 @@ function variants(text: string): string[] {
 }
 
 function judge(name: string): "reject" | "review" | "public" {
-  if (HATE_NUMBERS.test(name)) return "reject";
-  let review = /(^|[^\p{N}])69([^\p{N}]|$)/u.test(name) || matcher.hasMatch(name);
+  const digits = asciiDigits(name);
+  if (HATE_NUMBERS.test(digits)) return "reject";
+  let review = /(^|[^\p{N}])69([^\p{N}]|$)/u.test(digits) || matcher.hasMatch(name) || looksDisguised(name);
   for (const form of variants(skeleton(name))) {
     const words = form.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     const squashed = words.join("");
