@@ -5,6 +5,7 @@ import { Physics } from "@react-three/rapier";
 import { keyboardMap } from "./controls";
 import { START_POSITION } from "./layout";
 import Rover, { GRAVITY } from "./player/Rover";
+import RoverCar from "./player/RoverCar";
 import ChaseCamera from "./player/ChaseCamera";
 import FollowLight from "./FollowLight";
 import Building from "./rooms/Building";
@@ -19,9 +20,9 @@ import SoundDriver from "./SoundDriver";
 import FpsMeter, { showFps } from "./hud/FpsMeter";
 import { isTouchDevice } from "./player/touchInput";
 
-// Phones draw at a lower resolution: their screens are dense enough that it barely shows, and
-// filling every pixel at 1.5x was a large part of the work per frame.
-const DPR: [number, number] = isTouchDevice() ? [1, 1.25] : [1, 1.5];
+// Phones and tablets get the live site's car-style puppy; computers the walking one.
+const PlayerRover = isTouchDevice() ? RoverCar : Rover;
+const DPR: [number, number] = [1, 1.5];
 
 // Performance test switches, read once (used with ?fps on a real phone): shadows=0 turns shadows
 // off, dpr=<n> sets the drawing resolution, aa=0 turns off edge smoothing.
@@ -53,7 +54,7 @@ const World = () => (
             <HallDecor />
             <LooseTech />
             <ContactLinks />
-            <Rover position={START_POSITION} />
+            <PlayerRover position={START_POSITION} />
           </Physics>
         </Suspense>
         <ChaseCamera />

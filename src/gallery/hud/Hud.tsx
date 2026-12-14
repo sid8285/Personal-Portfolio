@@ -6,7 +6,7 @@ import MapView from "./MapView";
 import ExhibitPanel from "./ExhibitPanel";
 import { exhibitById } from "../exhibitLayout";
 import { interactableById } from "../interactables";
-import { autopilotRoomName } from "../player/autopilot";
+import { autopilotRoomName } from "../player/pilot";
 import { isTouchDevice } from "../player/touchInput";
 import { doTrick, closeTop, nextRoom, primaryAction, toggleSound } from "../actions";
 import TouchControls from "./TouchControls";

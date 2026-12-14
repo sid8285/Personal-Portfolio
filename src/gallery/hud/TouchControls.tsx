@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { doTrick, nextRoom, primaryAction } from "../actions";
-import { stopAutopilot } from "../player/autopilot";
+import { stopAutopilot } from "../player/pilot";
 import { touchInput } from "../player/touchInput";
 import { useGalleryStore } from "../store";
 
@@ -8,7 +8,7 @@ import { useGalleryStore } from "../store";
 // and big buttons for what E, Tab, M and B do on a keyboard.
 
 const DEAD_ZONE = 0.15;
-/** Within this angle of straight up or down, the puppy walks straight (about 25°). */
+/** Within this angle of straight up or down, the puppy goes straight (about 25°). */
 const STRAIGHT = (25 * Math.PI) / 180;
 
 const Joystick = () => {
@@ -28,20 +28,16 @@ const Joystick = () => {
       y /= length;
     }
     setKnob({ x, y });
-    // Speed: past the dead zone it grows from 0 rather than jumping, along a gentle curve, so
-    // half-way out is about a third of full speed and the edge is a full trot.
-    const length2 = Math.min(1, Math.hypot(x, y));
-    const push = length2 < DEAD_ZONE ? 0 : (length2 - DEAD_ZONE) / (1 - DEAD_ZONE);
-    const forwardPart = length2 > 0 ? -y / length2 : 0; // 1 straight up, -1 straight down
-    const throttle = push * forwardPart;
+    const dead = (v: number) => (Math.abs(v) < DEAD_ZONE ? 0 : v);
     // Turning goes by the stick's angle, not how far sideways the thumb is: anywhere within
-    // STRAIGHT of straight up (or down) walks dead straight, since a thumb is never exactly
-    // vertical; past that, turning grows to full at straight sideways (a turn on the spot).
-    const angle = length2 > 0 ? Math.acos(Math.min(1, Math.abs(forwardPart))) : 0; // 0 up/down … π/2 sideways
+    // STRAIGHT of straight up (or down) goes dead straight, since a thumb is never exactly
+    // vertical; past that, turning grows to full at straight sideways.
+    const push = Math.min(1, Math.hypot(x, y));
+    const angle = push > 0 ? Math.acos(Math.min(1, Math.abs(y) / push)) : 0; // 0 up/down … π/2 sideways
     const bend = Math.max(0, (angle - STRAIGHT) / (Math.PI / 2 - STRAIGHT));
     touchInput.active = true;
-    touchInput.throttle = Math.sign(throttle) * Math.abs(throttle) ** 1.5;
-    touchInput.steer = push > 0 ? -Math.sign(x) * push * bend : 0;
+    touchInput.throttle = dead(-y);
+    touchInput.steer = push < DEAD_ZONE ? 0 : -Math.sign(x) * push * bend;
     if (touchInput.throttle || touchInput.steer) stopAutopilot();
   };
 

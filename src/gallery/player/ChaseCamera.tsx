@@ -2,7 +2,6 @@ import { useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 import { playerState } from "./playerState";
-import { isTouchDevice } from "./touchInput";
 import { BOARD, exhibitById } from "../exhibitLayout";
 import { useGalleryStore } from "../store";
 import { rooms } from "@/data/rooms";
@@ -12,10 +11,8 @@ import { rooms } from "@/data/rooms";
 const DISTANCE_BEHIND = 10;
 const HEIGHT = 14;
 const LOOK_AHEAD = 3; // look slightly ahead of the rover so the road in front is visible
-// Gentler on phones and tablets, where quick camera moves on a small screen are disorienting.
-const TOUCH = isTouchDevice();
-const FOLLOW = TOUCH ? 2.4 : 3.5; // higher = snappier position follow
-const TURN_FOLLOW = TOUCH ? 1.4 : 2; // how quickly the camera swings around behind a turning rover
+const FOLLOW = 3.5; // higher = snappier position follow
+const TURN_FOLLOW = 2; // how quickly the camera swings around behind a turning rover
 const ZOOM_FOLLOW = 1.2; // how quickly the camera pulls back or in when changing rooms
 
 const zoomFor = (roomId: string) => rooms.find((room) => room.id === roomId)?.cameraZoom ?? 1;
