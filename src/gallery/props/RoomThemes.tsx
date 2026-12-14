@@ -9,6 +9,7 @@ import { Bench, Cloud, Crate, Plant, ServerRack } from "./common";
 import { AgentBot, MailCarrier, YellowJacketStatue } from "./figures";
 import { GolfSim } from "./GolfSim";
 import { SportsCarDisplay } from "./SportsCar";
+import DogPark from "./DogPark";
 
 /** A flat floor decal (rug, paint, scattered paper). No collision. */
 const Decal = ({ draw, size, position, rotation = 0, pixels = 64 }: { draw: Draw; size: [number, number]; position: [number, number]; rotation?: number; pixels?: number }) => (
@@ -1824,6 +1825,7 @@ const THEMES: Record<string, (room: PlacedRoom) => ReactNode> = {
   ),
   workshop: () => <Workshop />,
   mailroom: () => <Mailroom />,
+  "dog-park": (room) => <DogPark room={room} />,
   garage: (room) => <Garage room={room} />,
 };
 

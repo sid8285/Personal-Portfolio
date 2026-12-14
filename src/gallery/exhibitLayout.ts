@@ -18,6 +18,7 @@ export type ExhibitContent =
   | { kind: "experience"; experience: Experience }
   | { kind: "skills" }
   | { kind: "contact" }
+  | { kind: "guestbook" }
   | { kind: "project"; project: Project };
 
 export interface Placement {
@@ -114,6 +115,17 @@ function cardsFor(room: RoomDef): Card[] {
           detail: profile.phone.display,
           chips: ["Email", "LinkedIn", "GitHub", "Résumé"],
           content: { kind: "contact" },
+        },
+      ];
+    case "guestbook":
+      return [
+        {
+          label: "Guestbook",
+          title: "Who's been here",
+          subtitle: "Leave your name, see who visited",
+          detail: "No sign-up · one paw print per visitor",
+          chips: ["Sign in", "Visitors"],
+          content: { kind: "guestbook" },
         },
       ];
     case "projects":

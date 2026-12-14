@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { doTrick, nextRoom, primaryAction } from "../actions";
-import { stopAutopilot } from "../player/autopilot";
+import { stopAutopilot } from "../player/pilot";
 import { touchInput } from "../player/touchInput";
 import { useGalleryStore } from "../store";
 
@@ -8,6 +8,8 @@ import { useGalleryStore } from "../store";
 // and big buttons for what E, Tab, M and B do on a keyboard.
 
 const DEAD_ZONE = 0.15;
+/** Within this angle of straight up or down, the puppy goes straight. */
+const STRAIGHT = (8 * Math.PI) / 180;
 
 const Joystick = () => {
   const base = useRef<HTMLDivElement>(null);
@@ -26,10 +28,21 @@ const Joystick = () => {
       y /= length;
     }
     setKnob({ x, y });
-    const dead = (v: number) => (Math.abs(v) < DEAD_ZONE ? 0 : v);
+    // How far the stick is pushed, growing from 0 at the dead zone rather than jumping.
+    const reach = Math.min(1, Math.hypot(x, y));
+    const push = reach < DEAD_ZONE ? 0 : (reach - DEAD_ZONE) / (1 - DEAD_ZONE);
+    // Its angle from straight up or down: 0 … π/2 (straight sideways).
+    const angle = reach > 0 ? Math.acos(Math.min(1, Math.abs(y) / reach)) : 0;
+    // Throttle: how far up or down the push is.
+    const throttle = reach > 0 ? push * (-y / reach) : 0;
+    // Turning eases in with the angle: a few degrees off straight still goes straight (a thumb is
+    // never exactly vertical), a slight tilt is a slight turn, and it grows smoothly to full at
+    // straight sideways, where a puppy standing still spins on the spot (RoverCar).
+    const tilt = Math.min(1, Math.max(0, (angle - STRAIGHT) / (Math.PI / 2 - STRAIGHT)));
+    const bend = tilt * tilt * (3 - 2 * tilt) * 0.6 + tilt * 0.4; // smooth start, steady middle
     touchInput.active = true;
-    touchInput.throttle = dead(-y);
-    touchInput.steer = dead(-x);
+    touchInput.throttle = Math.abs(throttle) < 0.02 ? 0 : throttle;
+    touchInput.steer = -Math.sign(x) * push * bend;
     if (touchInput.throttle || touchInput.steer) stopAutopilot();
   };
 

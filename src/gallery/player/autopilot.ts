@@ -17,19 +17,18 @@ const state = {
   active: false,
   stuckFor: 0,
   reverseFor: 0,
-  /** Backing round in a three-point turn because the route is behind. */
-  backing: false,
-  /** After backing into something, drive forward a while before trying to back again. */
-  noBackingFor: 0,
+  /** Which way it's turning round when the route is right behind (so it doesn't dither). */
+  aboutTurn: 0,
 };
 
 const CRUISE = 7;
 const LOOKAHEAD = 2.6;
+const MIN_AIM = 1.5; // never steer for a point closer than this
 const TURNING = 3;
+const TURN_RATE = 2.6; // rad/s the puppy can comfortably turn while walking (see Rover)
 const INSIDE = 3; // waypoint this far into a room past its doorway
 const DEEP = 6; // where to line up on a doorway's axis before leaving a room
-const SWING = 3; // swing to this far across the hall before turning into a side door
-const LEAD = 4.5; // start the turn this far before the door
+const OUTSIDE = 2.5; // a point this far out from a doorway, on its axis, lines the puppy up with it
 
 /** Unit direction from a room's doorway into the room. */
 function inward({ door, rect }: PlacedRoom): Point {
@@ -40,28 +39,23 @@ function inward({ door, rect }: PlacedRoom): Point {
 const hallX = (hallRect.minX + hallRect.maxX) / 2;
 const clampHallZ = (z: number) => Math.min(hallRect.maxZ - 2, Math.max(hallRect.minZ + 1.5, z));
 
-/** Waypoints out of a room into the hall, heading `dir` (-1 north, 1 south). */
-function exitPath(room: PlacedRoom, dir: number): Point[] {
+/** Waypoints out of a room into the hall. */
+function exitPath(room: PlacedRoom): Point[] {
   const into = inward(room);
   const along = (d: number) => ({ x: room.door.x + into.x * d, z: room.door.z + into.z * d });
-  // Line up on the doorway's axis well inside the room (the rover is usually parked facing the
-  // back wall, so this is where it turns round), then leave straight through the middle.
-  const path = [along(DEEP), along(1), along(-2.5)];
-  if (room.door.along === "z") path.push({ x: hallX - into.x * SWING, z: clampHallZ(room.door.z + dir * LEAD) });
-  return path;
+  // Line up on the doorway's axis well inside the room (clear of the props along the walls), then
+  // leave straight through the middle. From just outside the door the puppy heads straight on: no
+  // wide swing across the hall, since it can turn on the spot.
+  return [along(DEEP), along(1), along(-OUTSIDE)];
 }
 
-/** Waypoints from the hall into a room, arriving `dir` (-1 heading north, 1 heading south). */
-function entryPath(room: PlacedRoom, dir: number): Point[] {
+/** Waypoints from the hall into a room. */
+function entryPath(room: PlacedRoom): Point[] {
   const into = inward(room);
   const inside = { x: room.door.x + into.x * INSIDE, z: room.door.z + into.z * INSIDE };
   if (room.door.along === "x") return [{ x: hallX, z: clampHallZ(room.door.z + 3) }, inside];
-  // Swing to the far side of the hall short of the door, line up on the doorway's axis, go through.
-  return [
-    { x: hallX - into.x * SWING, z: clampHallZ(room.door.z - dir * LEAD) },
-    { x: room.door.x - into.x * 2.5, z: room.door.z },
-    inside,
-  ];
+  // Walk straight to just outside the door, on its axis, then through.
+  return [{ x: room.door.x - into.x * OUTSIDE, z: room.door.z }, inside];
 }
 
 /** The next room after the current one that hasn't been visited (or simply the next room). */
@@ -78,13 +72,11 @@ export function startAutopilot(from: Point): string | null {
 
   const here = roomAt(from.x, from.z);
   const current = placedRooms.find((room) => room.def.id === here);
-  const startZ = current ? current.door.z : from.z;
-  const dir = target.door.z < startZ ? -1 : 1;
   // Facing doorways across the hall line up, so drive straight from one room into the other.
   const across = current && current.door.along === "z" && target.door.along === "z" && current.door.z === target.door.z;
   const path: Point[] = across
-    ? [exitPath(current, dir)[0], entryPath(target, dir).at(-1) as Point]
-    : [...(current ? exitPath(current, dir) : []), ...entryPath(target, dir)];
+    ? [exitPath(current)[0], entryPath(target).at(-1) as Point]
+    : [...(current ? exitPath(current) : []), ...entryPath(target)];
   const exhibit = exhibits.find((e) => e.roomId === target.def.id);
   if (exhibit) path.push(exhibit.standPoint);
 
@@ -93,8 +85,7 @@ export function startAutopilot(from: Point): string | null {
   state.active = true;
   state.stuckFor = 0;
   state.reverseFor = 0;
-  state.backing = false;
-  state.noBackingFor = 0;
+  state.aboutTurn = 0;
   useGalleryStore.getState().setAutopilotRoom(target.def.id);
   return target.def.id;
 }
@@ -109,6 +100,13 @@ export const autopilotActive = () => state.active;
 
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
+function distanceToSegment(p: Point, a: Point, b: Point): number {
+  const abx = b.x - a.x;
+  const abz = b.z - a.z;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.z - a.z) * abz) / (abx * abx + abz * abz || 1e-6)));
+  return Math.hypot(p.x - (a.x + abx * t), p.z - (a.z + abz * t));
+}
+
 /** Desired speed (m/s, negative = reverse) and steering (-1 right … 1 left) for this step. */
 export function autopilotInput(
   dt: number,
@@ -122,6 +120,17 @@ export function autopilotInput(
   // Follow the route as a line: find the closest point on the current segment (moving on once
   // it's passed), then steer for a point LOOKAHEAD metres further along. This keeps the rover on
   // the doorway axis instead of cutting corners into door posts.
+  // If it has ended up nearer a later leg (cut across a doubled-back bit), skip ahead to it.
+  let best = state.index;
+  let bestDistance = Infinity;
+  for (let i = state.index; i < Math.min(state.index + 3, path.length - 1); i += 1) {
+    const distance = distanceToSegment(position, path[i], path[i + 1]);
+    if (distance < bestDistance - 0.3) {
+      best = i;
+      bestDistance = distance;
+    }
+  }
+  state.index = best;
   let along = 0;
   while (state.index < path.length - 1) {
     const a = path[state.index];
@@ -138,57 +147,61 @@ export function autopilotInput(
     return { targetSpeed: 0, steer: 0 };
   }
 
-  // Walk LOOKAHEAD metres along the route from the closest point.
-  let remaining = LOOKAHEAD + Math.max(0, along);
-  let target = end;
-  for (let i = state.index; i < path.length - 1; i += 1) {
-    const a = path[i];
-    const b = path[i + 1];
-    const length = Math.hypot(b.x - a.x, b.z - a.z);
-    if (remaining <= length) {
-      const t = remaining / (length || 1e-6);
-      target = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
-      break;
+  // Walk LOOKAHEAD metres along the route from the closest point. Where the route doubles back
+  // (lining up on a doorway), that point can land almost under the puppy, and steering for it
+  // just spins it round; so keep looking further along until it's at least MIN_AIM away.
+  const pointAlong = (distance: number): Point => {
+    let remaining = distance;
+    for (let i = state.index; i < path.length - 1; i += 1) {
+      const a = path[i];
+      const b = path[i + 1];
+      const length = Math.hypot(b.x - a.x, b.z - a.z);
+      if (remaining <= length) {
+        const t = remaining / (length || 1e-6);
+        return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+      }
+      remaining -= length;
     }
-    remaining -= length;
+    return end;
+  };
+  let reach = LOOKAHEAD + Math.max(0, along);
+  let target = pointAlong(reach);
+  while (target !== end && Math.hypot(target.x - position.x, target.z - position.z) < MIN_AIM) {
+    reach += 0.5;
+    target = pointAlong(reach);
   }
 
   const dx = target.x - position.x;
   const dz = target.z - position.z;
   // The rover faces -z at yaw 0 and turning left increases yaw.
   const error = wrap(Math.atan2(-dx, -dz) - yaw);
-  let steer = Math.max(-1, Math.min(1, error * 2.2));
+  // Route right behind: pick a way round and stick with it, or the sign of the error flips back
+  // and forth across ±180° and the puppy just wobbles on the spot.
+  if (Math.abs(error) > 2.6) state.aboutTurn ||= Math.sign(error) || 1;
+  else if (Math.abs(error) < 2) state.aboutTurn = 0;
+  const steer = state.aboutTurn || Math.max(-1, Math.min(1, error * 2.2));
   let targetSpeed = Math.abs(error) > 0.5 ? TURNING : CRUISE;
   targetSpeed = Math.min(targetSpeed, Math.max(0.8, toEnd * 1.2));
+  // Never faster than the turn it needs allows (the arc to the target has radius d / 2 sin(error)),
+  // or it circles a close waypoint forever.
+  const distance = Math.hypot(dx, dz);
+  const sinError = Math.abs(Math.sin(error));
+  if (sinError > 0.05) targetSpeed = Math.min(targetSpeed, Math.max(0.6, (TURN_RATE * distance) / (2 * sinError)));
 
-  // Route behind us (parked facing the back wall, door behind): rather than a wide forward U-turn
-  // that clips props, back up while turning until it's in front, then carry on. Reversing with
-  // the wheels turned right swings the nose left, hence the flipped sign.
-  state.noBackingFor = Math.max(0, state.noBackingFor - dt);
-  if (Math.abs(error) > 2.1 && state.noBackingFor === 0) state.backing = true;
-  else if (Math.abs(error) < 1.1) state.backing = false;
-  if (state.backing) {
-    state.stuckFor = Math.abs(speed) < 0.3 ? state.stuckFor + dt : 0;
-    if (state.stuckFor > 1.2) {
-      // Backed into something: give up on backing and turn forward instead.
-      state.stuckFor = 0;
-      state.backing = false;
-      state.noBackingFor = 2.5;
-    } else {
-      return { targetSpeed: -2.2, steer: -Math.sign(error) };
-    }
-  }
+  // Route well off to the side or behind: the puppy turns on the spot first, then walks.
+  if (Math.abs(error) > 0.6) targetSpeed = 0.4;
 
-  // If it's pushing but not moving (nosed into a wall), back up for a moment while steering away.
+  // If it's pushing but not moving (nosed into a wall), back up for a moment while turning toward
+  // the route (a puppy turns the same way backing up as walking forward).
   if (state.reverseFor > 0) {
     state.reverseFor -= dt;
-    return { targetSpeed: -2.5, steer: -steer };
+    return { targetSpeed: -2.5, steer };
   }
-  state.stuckFor = Math.abs(speed) < 0.4 ? state.stuckFor + dt : 0;
+  // (Not while turning on the spot, which is slow on purpose.)
+  state.stuckFor = targetSpeed > 1 && Math.abs(speed) < 0.4 ? state.stuckFor + dt : 0;
   if (state.stuckFor > 1.2) {
     state.stuckFor = 0;
     state.reverseFor = 0.9;
-    steer = -steer;
   }
   return { targetSpeed, steer };
 }

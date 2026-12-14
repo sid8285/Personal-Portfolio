@@ -24,8 +24,11 @@ export default defineConfig({
   build: {
     target: "es2022",
   },
+  // In development Vite pre-bundles dependencies with esbuild, which can't follow the alias above
+  // into the physics engine's exports. So the engine and the React wrapper around it are served
+  // as they are, and only the wrapper's own helpers are pre-bundled.
   optimizeDeps: {
-    include: ['react', 'react-dom'],
-    exclude: ["@dimforge/rapier3d"],
+    include: ["react", "react-dom", "@react-three/rapier > suspend-react", "@react-three/rapier > three-stdlib"],
+    exclude: ["@dimforge/rapier3d", "@react-three/rapier"],
   }
 });

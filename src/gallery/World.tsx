@@ -5,6 +5,7 @@ import { Physics } from "@react-three/rapier";
 import { keyboardMap } from "./controls";
 import { START_POSITION } from "./layout";
 import Rover, { GRAVITY } from "./player/Rover";
+import RoverCar from "./player/RoverCar";
 import ChaseCamera from "./player/ChaseCamera";
 import FollowLight from "./FollowLight";
 import Building from "./rooms/Building";
@@ -16,13 +17,29 @@ import ContactLinks from "./props/ContactLinks";
 import RoomTracker from "./rooms/RoomTracker";
 import Hud from "./hud/Hud";
 import SoundDriver from "./SoundDriver";
+import FpsMeter, { showFps } from "./hud/FpsMeter";
+import { isTouchDevice } from "./player/touchInput";
+
+// Phones and tablets get the live site's car-style puppy; computers the walking one.
+const PlayerRover = isTouchDevice() ? RoverCar : Rover;
+const DPR: [number, number] = [1, 1.5];
+
+// Performance test switches, read once (used with ?fps on a real phone): shadows=0 turns shadows
+// off, dpr=<n> sets the drawing resolution, aa=0 turns off edge smoothing.
+const params = new URLSearchParams(window.location.search);
+const testDpr = Number(params.get("dpr"));
+const DRAW = {
+  shadows: params.get("shadows") !== "0",
+  dpr: (testDpr > 0 ? testDpr : DPR) as number | [number, number],
+  antialias: params.get("aa") !== "0",
+};
 
 const World = () => (
   <>
     <KeyboardControls map={keyboardMap}>
       {/* Tall enough to sit behind the phone browser's bars too, so the view has no empty strips. */}
       <div className="fixed left-0 top-0 h-[100lvh] w-full">
-      <Canvas shadows flat dpr={[1, 1.5]} style={{ touchAction: "none" }} camera={{ fov: 40, near: 0.1, far: 200, position: [0, 8, 16] }}>
+      <Canvas shadows={DRAW.shadows} flat dpr={DRAW.dpr} gl={{ antialias: DRAW.antialias }} onCreated={(state) => showFps() && Object.assign(window, { __gallery: state })} style={{ touchAction: "none" }} camera={{ fov: 40, near: 0.1, far: 200, position: [0, 8, 16] }}>
         <color attach="background" args={["#232842"]} />
         <fog attach="fog" args={["#232842", 45, 110]} />
 
@@ -37,7 +54,7 @@ const World = () => (
             <HallDecor />
             <LooseTech />
             <ContactLinks />
-            <Rover position={START_POSITION} />
+            <PlayerRover position={START_POSITION} />
           </Physics>
         </Suspense>
         <ChaseCamera />
@@ -47,6 +64,7 @@ const World = () => (
       </div>
     </KeyboardControls>
     <Hud />
+    {showFps() && <FpsMeter />}
   </>
 );
 

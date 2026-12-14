@@ -1,5 +1,5 @@
 import { interactableById } from "./interactables";
-import { startAutopilot, stopAutopilot } from "./player/autopilot";
+import { startAutopilot, stopAutopilot } from "./player/pilot";
 import { TRICK_SECONDS, playerState, trickProgress } from "./player/playerState";
 import { barkPattern, playBarks, playCue, rememberSound, setSoundOn } from "./sound";
 import { useGalleryStore } from "./store";

@@ -11,6 +11,8 @@ export type ExhibitRef =
   | { kind: "experience"; company: string }
   | { kind: "skills" }
   | { kind: "contact" }
+  /** The Dog Park's visitor board: sign the guestbook, see who's been. */
+  | { kind: "guestbook" }
   /** One exhibit per project. */
   | { kind: "projects" };
 
@@ -95,6 +97,14 @@ export const rooms: RoomDef[] = [
     exhibit: { kind: "contact" },
     floor: "#F7D6DE",
     accent: "#D9577A",
+  },
+  {
+    id: "dog-park",
+    name: "Dog Park",
+    subtitle: "Guestbook · leave your paw print",
+    exhibit: { kind: "guestbook" },
+    floor: "#BFE3A0",
+    accent: "#2E9BD6",
   },
   {
     id: "garage",
