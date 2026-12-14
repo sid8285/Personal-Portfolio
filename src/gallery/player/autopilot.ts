@@ -22,7 +22,7 @@ const state = {
   aboutTurn: 0,
 };
 
-const CRUISE = isTouchDevice() ? 6.3 : 7; // the same calmer top speed as walking on touch screens (see Rover)
+const CRUISE = isTouchDevice() ? 5.5 : 7; // the same calmer top speed as walking on touch screens (see Rover)
 const LOOKAHEAD = 2.6;
 const MIN_AIM = 1.5; // never steer for a point closer than this
 const TURNING = 3;
