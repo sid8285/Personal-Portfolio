@@ -29,17 +29,20 @@ export const GUESTBOOK_URL: string | null = import.meta.env.VITE_GUESTBOOK_URL |
 const VISITOR_KEY = "sid-portfolio:visitor-id";
 const SIGNED_KEY = "sid-portfolio:guestbook-signed";
 
+/** 32 random hex characters. (crypto.randomUUID only exists on https pages; this works on any.) */
+const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+
 /** A random id for this browser. Not a fingerprint: clearing site data gives a new one. */
 function visitorId(): string {
   try {
     let id = window.localStorage.getItem(VISITOR_KEY);
     if (!id) {
-      id = crypto.randomUUID();
+      id = randomId();
       window.localStorage.setItem(VISITOR_KEY, id);
     }
     return id;
   } catch {
-    return crypto.randomUUID();
+    return randomId();
   }
 }
 
