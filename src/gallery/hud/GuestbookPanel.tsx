@@ -51,10 +51,10 @@ const SignForm = ({ accent }: { accent: string }) => {
           {busy ? "Signing…" : "Sign"}
         </button>
       </div>
-      {/* People never see or fill this; form-filling bots do. */}
+      {/* People never see or fill this; form-filling bots do. Named so browsers won't autofill it. */}
       <input
         type="text"
-        name="website"
+        name="no_bones_here"
         value={trap}
         onChange={(event) => setTrap(event.target.value)}
         tabIndex={-1}
@@ -97,7 +97,11 @@ const GuestbookPanel = ({ accent }: { accent: string }) => {
             <p className="text-[0.95em] text-arcade-ink">
               🐾 You're in the book as <b>{mine.name}</b>.
             </p>
-            <p className="text-[0.78em] text-arcade-slate">Signed {dateLabel(mine.at)}. Thanks for stopping by!</p>
+            <p className="text-[0.78em] text-arcade-slate">
+              {mine.pending
+                ? "Thanks for stopping by! Your name will show up on the board after a quick check."
+                : `Signed ${dateLabel(mine.at)}. Thanks for stopping by!`}
+            </p>
           </div>
         ) : (
           <SignForm accent={accent} />

@@ -15,6 +15,8 @@ export interface GuestbookEntry {
   name: string;
   /** ISO date-time it was signed. */
   at: string;
+  /** Only on this browser's own entry: saved, but waiting for a look before it's shown to everyone. */
+  pending?: boolean;
 }
 
 interface Outputs {
@@ -96,7 +98,7 @@ export const useGuestbook = create<GuestbookState>((set, get) => ({
       const response = await fetch(GUESTBOOK_URL, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: checked.name, visitorId: visitorId(), website: trap, elapsedMs: Date.now() - openedAt }),
+        body: JSON.stringify({ name: checked.name, visitorId: visitorId(), trap, elapsedMs: Date.now() - openedAt }),
       });
       const data = (await response.json().catch(() => ({}))) as { entry?: GuestbookEntry; message?: string };
       if (response.status === 409 && data.entry) {
@@ -108,7 +110,11 @@ export const useGuestbook = create<GuestbookState>((set, get) => ({
       if (!response.ok || !data.entry) return data.message ?? "Couldn't sign just now. Try again in a bit.";
       const entry = data.entry;
       rememberSigned(entry);
-      set((state) => ({ mine: entry, entries: [entry, ...state.entries.filter((e) => e.at !== entry.at || e.name !== entry.name)] }));
+      set((state) => ({
+        mine: entry,
+        // Held entries stay off the list, even this browser's own.
+        entries: entry.pending ? state.entries : [entry, ...state.entries.filter((e) => e.at !== entry.at || e.name !== entry.name)],
+      }));
       return null;
     } catch {
       return "Couldn't reach the guestbook. Check your connection and try again.";

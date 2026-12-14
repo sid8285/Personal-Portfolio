@@ -27,9 +27,31 @@ backend.guestbook.addEnvironment("GUESTBOOK_TABLE", table.tableName);
 // Salts the daily network hashes. A new one each deploy is fine: they only need to agree within a day.
 backend.guestbook.addEnvironment("GUESTBOOK_SALT", randomBytes(16).toString("hex"));
 
+// Where the site lives: only pages from these addresses may sign. Amplify's own address for this
+// branch is added automatically; add a custom domain (or several, comma-separated) in the Amplify
+// console under Hosting → Environment variables as GUESTBOOK_ALLOWED_ORIGINS, e.g.
+// https://example.com,https://www.example.com. In a local sandbox (no Amplify app) the local dev
+// servers are allowed instead.
+const amplifyOrigin =
+  process.env.AWS_APP_ID && process.env.AWS_BRANCH
+    ? `https://${process.env.AWS_BRANCH.replace(/[^a-zA-Z0-9-]/g, "-")}.${process.env.AWS_APP_ID}.amplifyapp.com`
+    : null;
+const customOrigins = (process.env.GUESTBOOK_ALLOWED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+const allowedOrigins = amplifyOrigin
+  ? [amplifyOrigin, ...customOrigins]
+  : ["http://localhost:8080", "http://localhost:4173", "http://localhost:5173", ...customOrigins];
+backend.guestbook.addEnvironment("GUESTBOOK_ALLOWED_ORIGINS", allowedOrigins.join(","));
+
+// Moderation (npm run guestbook:admin) is switched on by setting GUESTBOOK_ADMIN_TOKEN, a long
+// random string, in the same place. Without it, /admin answers "not found".
+if (process.env.GUESTBOOK_ADMIN_TOKEN) backend.guestbook.addEnvironment("GUESTBOOK_ADMIN_TOKEN", process.env.GUESTBOOK_ADMIN_TOKEN);
+
 const url = fn.addFunctionUrl({
   authType: FunctionUrlAuthType.NONE,
-  cors: { allowedOrigins: ["*"], allowedMethods: [HttpMethod.GET, HttpMethod.POST], allowedHeaders: ["content-type"], maxAge: undefined },
+  cors: { allowedOrigins, allowedMethods: [HttpMethod.GET, HttpMethod.POST], allowedHeaders: ["content-type"] },
 });
 
 backend.addOutput({ custom: { guestbookUrl: url.url } });
