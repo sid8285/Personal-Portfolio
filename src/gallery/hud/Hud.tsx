@@ -13,7 +13,8 @@ import TouchControls from "./TouchControls";
 
 const touch = isTouchDevice();
 
-/** Speaker on / off, top right beside the minimap. */
+/** Speaker on / off, top right beside the minimap. Its own text is 0.85em, so its offsets are in
+ * those smaller units: 17em ≈ 14.4 HUD em, clear of the 12em minimap at 1.4em from the edge. */
 const SoundButton = () => {
   const muted = useGalleryStore((state) => state.muted);
   const covered = useGalleryStore((state) => state.openExhibit !== null || state.mapOpen);
@@ -24,7 +25,7 @@ const SoundButton = () => {
       onClick={toggleSound}
       aria-pressed={!muted}
       aria-label={muted ? "Turn sound on (N)" : "Turn sound off (N)"}
-      className="pointer-events-auto absolute right-[1.65em] top-[12em] flex h-[3em] items-center gap-[0.45em] rounded-[0.9em] border-2 border-arcade-ink bg-white px-[0.8em] font-arcade text-[0.85em] font-semibold text-arcade-ink shadow-[0_0.25em_0_#1B1F33] sm:right-[14.4em] sm:top-[1.4em]"
+      className="pointer-events-auto absolute right-[1.65em] top-[12em] flex h-[3em] items-center gap-[0.45em] rounded-[0.9em] border-2 border-arcade-ink bg-white px-[0.8em] font-arcade text-[0.85em] font-semibold text-arcade-ink shadow-[0_0.25em_0_#1B1F33] sm:right-[17em] sm:top-[1.65em]"
     >
       <svg viewBox="0 0 24 24" className="h-[1.3em] w-[1.3em]" aria-hidden="true">
         <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
