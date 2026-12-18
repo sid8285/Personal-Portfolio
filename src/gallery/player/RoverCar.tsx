@@ -1,7 +1,7 @@
 // Phones and tablets: the puppy as it is on the live site, riding a ray-cast car underneath
 // (see Rover for the walking version computers get). Kept as it was because it runs and feels
-// right on phones. Differences from live: the joystick steers by angle (TouchControls), and it can
-// turn on the spot.
+// right on phones. Differences from live: the joystick steers by angle (TouchControls), it can
+// turn on the spot, and it stops when the stick is let go.
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls } from "@react-three/drei";
@@ -65,6 +65,10 @@ const SPIN_RATE = 3; // rad/s at full sideways push: about-turn in about a secon
 const SPIN_BELOW = 2; // m/s: no spin at or above this speed
 const SPIN_THROTTLE = 0.5; // no spin at or above this much throttle
 const SPIN_RESPONSE = 10; // how fast the spin starts and stops
+// Letting go of the stick stops the puppy, like the walking puppy on computers, instead of it
+// rolling on like a car: brakes on, and its speed and any turning drop away quickly.
+const STOP_DECEL = 28; // m/s²: from top speed to a stop in about a quarter of a second
+const STOP_TURN = 12; // how quickly any leftover turning dies away
 
 const WHEELS: { position: [number, number, number]; front: boolean }[] = [
   { position: [WHEEL_X, MOUNT_Y, -WHEEL_Z], front: true },
@@ -141,8 +145,10 @@ const RoverCar = ({ position = [0, 0, 0] }: RoverProps) => {
     if (throttle !== 0 || steerInput !== 0) stopAutopilot();
     const t = chassis.translation();
     const pilot = autopilotInput(dt, { x: t.x, z: t.z }, euler.setFromQuaternion(rotation).y, speed);
+    // Auto-walk asking to turn round on the spot: no speed, full steering.
+    const pilotTurning = pilot !== null && pilot.targetSpeed === 0 && pilot.steer !== 0;
     if (pilot) {
-      throttle = Math.max(-1, Math.min(1, (pilot.targetSpeed - speed) * 0.8));
+      throttle = pilotTurning ? 0 : Math.max(-1, Math.min(1, (pilot.targetSpeed - speed) * 0.8));
       steerInput = pilot.steer;
     }
     const { openExhibit, openPhoto } = useGalleryStore.getState();
@@ -180,12 +186,17 @@ const RoverCar = ({ position = [0, 0, 0] }: RoverProps) => {
     });
     controller.updateVehicle(dt, undefined, ROVER_GROUPS);
 
-    // Spin on the spot when steering slowly with little throttle (after the vehicle's own tyre
-    // forces, so they don't cancel it). With no throttle at all, hold the brakes so it turns in
-    // place rather than rolling.
-    const spinWeight = pilot
-      ? 0
-      : Math.max(0, 1 - Math.abs(throttle) / SPIN_THROTTLE) * Math.max(0, 1 - Math.abs(speed) / SPIN_BELOW);
+    // Spin on the spot (after the vehicle's own tyre forces, so they don't cancel it): with the
+    // joystick only where it asks for it (down-left or down-right); with keys or the auto-walk,
+    // when steering slowly with little throttle. With no throttle at all, hold the brakes so it
+    // turns in place rather than rolling.
+    const slow = Math.max(0, 1 - Math.abs(speed) / SPIN_BELOW);
+    const spinWeight =
+      pilot && !pilotTurning
+        ? 0
+        : !pilot && touchInput.active
+          ? touchInput.turnOnSpot * slow
+          : Math.max(0, 1 - Math.abs(throttle) / SPIN_THROTTLE) * slow;
     spin.current += (steerInput * SPIN_RATE * spinWeight - spin.current) * Math.min(1, SPIN_RESPONSE * dt);
     if (Math.abs(spin.current) > 0.01) {
       const w = chassis.angvel();
@@ -193,6 +204,20 @@ const RoverCar = ({ position = [0, 0, 0] }: RoverProps) => {
       const y = Math.abs(spin.current) > Math.abs(w.y) || Math.sign(spin.current) !== Math.sign(w.y) ? spin.current : w.y;
       chassis.setAngvel({ x: w.x, y, z: w.z }, true);
       if (throttle === 0) WHEELS.forEach((_, i) => controller.setWheelBrake(i, BRAKE));
+    }
+
+    // No push forward or back (stick let go, or only turning) and not walking itself to a room:
+    // stop where it is, so a turn round happens on the spot. Let go entirely, the turning stops too.
+    if ((!pilot || pilotTurning) && !parked && throttle === 0) {
+      WHEELS.forEach((_, i) => controller.setWheelBrake(i, BRAKE));
+      const v = chassis.linvel();
+      const flat = Math.hypot(v.x, v.z);
+      const keep = flat > 1e-3 ? Math.max(0, flat - STOP_DECEL * dt) / flat : 0;
+      chassis.setLinvel({ x: v.x * keep, y: v.y, z: v.z * keep }, true);
+      if (steerInput === 0) {
+        const w = chassis.angvel();
+        chassis.setAngvel({ x: w.x, y: w.y * Math.exp(-STOP_TURN * dt), z: w.z }, true);
+      }
     }
 
     // If the rover ends up on its side or roof for a moment, set it back on its wheels.

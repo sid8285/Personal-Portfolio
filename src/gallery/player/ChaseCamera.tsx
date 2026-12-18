@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { playerState } from "./playerState";
 import { BOARD, exhibitById } from "../exhibitLayout";
 import { useGalleryStore } from "../store";
@@ -15,6 +15,16 @@ const FOLLOW = 3.5; // higher = snappier position follow
 const TURN_FOLLOW = 2; // how quickly the camera swings around behind a turning rover
 const ZOOM_FOLLOW = 1.2; // how quickly the camera pulls back or in when changing rooms
 
+// Phones held upright: the lens's 40° is measured top to bottom, so a tall, narrow screen sees
+// only about 19° across (little more than the hall's rug). The narrower the screen, the wider the
+// lens and the further back the camera, so neighbouring rooms' doorways stay in view while the
+// puppy and the props are still big enough to read. Screens at least square are unchanged.
+const BASE_FOV = 40;
+const NARROW_FOV = 54; // at a phone's 9:19.5 or narrower
+const NARROW_PULL_BACK = 1.3;
+/** 0 for square or wider screens, rising to 1 at a phone held upright. */
+const narrowness = (aspect: number) => Math.min(1, Math.max(0, (1 - aspect) / 0.54));
+
 const zoomFor = (roomId: string) => rooms.find((room) => room.id === roomId)?.cameraZoom ?? 1;
 
 const desired = new Vector3();
@@ -27,8 +37,15 @@ const ChaseCamera = () => {
   const initialised = useRef(false);
   const zoom = useRef(1);
 
-  useFrame((_, rawDelta) => {
+  useFrame(({ size }, rawDelta) => {
     const delta = Math.min(rawDelta, 1 / 30);
+
+    const narrow = narrowness(size.width / size.height);
+    const fov = BASE_FOV + (NARROW_FOV - BASE_FOV) * narrow;
+    if (camera instanceof PerspectiveCamera && Math.abs(camera.fov - fov) > 0.01) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
 
     // Ease the camera's heading toward the rover's, taking the short way round.
     let diff = playerState.yaw - yaw.current;
@@ -38,7 +55,7 @@ const ChaseCamera = () => {
     // Some rooms (the Garage) pull the camera back to show more; ease between levels.
     const targetZoom = zoomFor(useGalleryStore.getState().roomId);
     zoom.current += (targetZoom - zoom.current) * Math.min(1, ZOOM_FOLLOW * delta);
-    const z = zoom.current;
+    const z = zoom.current * (1 + (NARROW_PULL_BACK - 1) * narrow);
 
     // Rover faces -Z at yaw 0, so "behind" is +Z rotated by the heading.
     const sin = Math.sin(yaw.current);
