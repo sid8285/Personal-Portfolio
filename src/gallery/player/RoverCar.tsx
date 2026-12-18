@@ -186,13 +186,17 @@ const RoverCar = ({ position = [0, 0, 0] }: RoverProps) => {
     });
     controller.updateVehicle(dt, undefined, ROVER_GROUPS);
 
-    // Spin on the spot when steering slowly with little throttle (after the vehicle's own tyre
-    // forces, so they don't cancel it). With no throttle at all, hold the brakes so it turns in
-    // place rather than rolling.
+    // Spin on the spot (after the vehicle's own tyre forces, so they don't cancel it): with the
+    // joystick only where it asks for it (down-left or down-right); with keys or the auto-walk,
+    // when steering slowly with little throttle. With no throttle at all, hold the brakes so it
+    // turns in place rather than rolling.
+    const slow = Math.max(0, 1 - Math.abs(speed) / SPIN_BELOW);
     const spinWeight =
       pilot && !pilotTurning
         ? 0
-        : Math.max(0, 1 - Math.abs(throttle) / SPIN_THROTTLE) * Math.max(0, 1 - Math.abs(speed) / SPIN_BELOW);
+        : !pilot && touchInput.active
+          ? touchInput.turnOnSpot * slow
+          : Math.max(0, 1 - Math.abs(throttle) / SPIN_THROTTLE) * slow;
     spin.current += (steerInput * SPIN_RATE * spinWeight - spin.current) * Math.min(1, SPIN_RESPONSE * dt);
     if (Math.abs(spin.current) > 0.01) {
       const w = chassis.angvel();

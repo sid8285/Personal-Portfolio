@@ -21,6 +21,10 @@ const state = {
   reverseFor: 0,
   /** Turning round on the spot (1 left, -1 right) because the route is well off to one side or behind; 0 when not. */
   turning: 0,
+  /** How far along the whole route (m) it last aimed. The aim never slides back from here: where
+   * the route doubles back near the puppy, the aim would otherwise flip between the two legs and
+   * it'd keep turning between them. */
+  aimedAt: 0,
 };
 
 const CRUISE = 7;
@@ -97,6 +101,7 @@ export function startAutopilot(from: Point): string | null {
   state.stuckFor = 0;
   state.reverseFor = 0;
   state.turning = 0;
+  state.aimedAt = 0;
   useGalleryStore.getState().setAutopilotRoom(target.def.id);
   return target.def.id;
 }
@@ -177,12 +182,15 @@ export function autopilotInput(
     }
     return end;
   };
-  let reach = LOOKAHEAD + Math.max(0, along);
+  let before = 0; // route length before the current leg
+  for (let i = 0; i < state.index; i += 1) before += Math.hypot(path[i + 1].x - path[i].x, path[i + 1].z - path[i].z);
+  let reach = Math.max(LOOKAHEAD + Math.max(0, along), state.aimedAt - before);
   let target = pointAlong(reach);
   while (target !== end && Math.hypot(target.x - position.x, target.z - position.z) < MIN_AIM) {
     reach += 0.5;
     target = pointAlong(reach);
   }
+  state.aimedAt = before + reach;
 
   const dx = target.x - position.x;
   const dz = target.z - position.z;

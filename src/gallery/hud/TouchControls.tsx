@@ -4,8 +4,8 @@ import { stopAutopilot } from "../player/pilot";
 import { touchInput } from "../player/touchInput";
 import { useGalleryStore } from "../store";
 
-// On-screen controls for phones and tablets: a joystick to walk (up = forward, sideways = turn,
-// down-left or down-right = turn round on the spot, straight down = back up) and big buttons for
+// On-screen controls for phones and tablets: a joystick to walk (up = forward, left or right =
+// walk round a turn, down-left or down-right = turn round on the spot, straight down = back up) and big buttons for
 // what E, Tab, M and B do on a keyboard.
 
 const DEAD_ZONE = 0.15;
@@ -15,6 +15,9 @@ const STRAIGHT = (8 * Math.PI) / 180;
 const TURN_ROUND_TO = (30 * Math.PI) / 180;
 /** …and from there to straight down it blends into backing up. */
 const BACK_UP = (12 * Math.PI) / 180;
+
+/** Pushed straight left or right, it walks round at this much less than full speed. */
+const SIDEWAYS_SLOWDOWN = 0.5;
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
@@ -41,13 +44,15 @@ const Joystick = () => {
     const side = -Math.sign(x); // 1 left … -1 right, as steering goes
     let throttle = 0;
     let steer = 0;
+    let turnOnSpot = 0;
     if (y <= 0) {
       // Upper half: walk. Turning eases in with the angle from straight up: a few degrees off
       // still goes straight (a thumb is never exactly vertical), a slight tilt is a slight turn,
-      // growing smoothly to full at straight sideways, where it turns on the spot (RoverCar).
+      // growing smoothly to the tightest walking turn at straight left or right. It keeps walking
+      // all the way round (at half speed sideways), so it never stops to spin up here.
       const angle = reach > 0 ? Math.acos(Math.min(1, -y / reach)) : 0; // 0 up … π/2 sideways
       const tilt = Math.min(1, Math.max(0, (angle - STRAIGHT) / (Math.PI / 2 - STRAIGHT)));
-      throttle = reach > 0 ? push * (-y / reach) : 0;
+      throttle = push * (1 - SIDEWAYS_SLOWDOWN * smooth(angle / (Math.PI / 2)));
       steer = side * push * (smooth(tilt) * 0.6 + tilt * 0.4); // smooth start, steady middle
     } else {
       // Lower half: down-left or down-right turns round on the spot that way, at the same pace as
@@ -56,8 +61,10 @@ const Joystick = () => {
       const turn = fromDown <= BACK_UP ? 0 : smooth(Math.min(1, (fromDown - BACK_UP) / (TURN_ROUND_TO - BACK_UP)));
       throttle = -push * (1 - turn);
       steer = side * push * turn;
+      turnOnSpot = turn;
     }
     touchInput.active = true;
+    touchInput.turnOnSpot = turnOnSpot;
     touchInput.throttle = Math.abs(throttle) < 0.02 ? 0 : throttle;
     touchInput.steer = steer;
     if (touchInput.throttle || touchInput.steer) stopAutopilot();
@@ -69,6 +76,7 @@ const Joystick = () => {
     touchInput.active = false;
     touchInput.throttle = 0;
     touchInput.steer = 0;
+    touchInput.turnOnSpot = 0;
   };
 
   return (
