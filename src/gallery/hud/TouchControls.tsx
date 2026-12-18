@@ -11,10 +11,13 @@ import { useGalleryStore } from "../store";
 const DEAD_ZONE = 0.15;
 /** Within this angle of straight up or down, the puppy goes straight. */
 const STRAIGHT = (8 * Math.PI) / 180;
-/** Pointing lower than sideways turns round on the spot, down to this far from straight down… */
-const TURN_ROUND_TO = (30 * Math.PI) / 180;
-/** …and from there to straight down it blends into backing up. */
+// Angles in the lower half, measured from straight down. Down-left / down-right turns round on
+// the spot between TURN_ROUND_FROM and TURN_ROUND_TO (the diagonal is 45°); it blends into backing
+// up below BACK_UP, and into walking round (as straight sideways does) above WALK_FROM.
 const BACK_UP = (12 * Math.PI) / 180;
+const TURN_ROUND_FROM = (28 * Math.PI) / 180;
+const TURN_ROUND_TO = (58 * Math.PI) / 180;
+const WALK_FROM = (75 * Math.PI) / 180;
 
 /** Pushed straight left or right, it walks round at this much less than full speed. */
 const SIDEWAYS_SLOWDOWN = 0.5;
@@ -55,12 +58,15 @@ const Joystick = () => {
       throttle = push * (1 - SIDEWAYS_SLOWDOWN * smooth(angle / (Math.PI / 2)));
       steer = side * push * (smooth(tilt) * 0.6 + tilt * 0.4); // smooth start, steady middle
     } else {
-      // Lower half: down-left or down-right turns round on the spot that way, at the same pace as
-      // pushing sideways; only near straight down does it back up instead.
+      // Lower half: down-left or down-right turns round on the spot that way. Near straight down
+      // it backs up instead, and near sideways it still walks round like straight left or right
+      // (a thumb pushing sideways often drifts a little low), blending between them.
       const fromDown = reach > 0 ? Math.acos(Math.min(1, y / reach)) : 0; // 0 down … π/2 sideways
-      const turn = fromDown <= BACK_UP ? 0 : smooth(Math.min(1, (fromDown - BACK_UP) / (TURN_ROUND_TO - BACK_UP)));
-      throttle = -push * (1 - turn);
-      steer = side * push * turn;
+      const fromBack = smooth(Math.min(1, Math.max(0, (fromDown - BACK_UP) / (TURN_ROUND_FROM - BACK_UP))));
+      const toWalk = smooth(Math.min(1, Math.max(0, (fromDown - TURN_ROUND_TO) / (WALK_FROM - TURN_ROUND_TO))));
+      const turn = fromBack * (1 - toWalk);
+      throttle = -push * (1 - fromBack) + push * (1 - SIDEWAYS_SLOWDOWN) * toWalk;
+      steer = side * push * fromBack;
       turnOnSpot = turn;
     }
     touchInput.active = true;
