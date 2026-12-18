@@ -19,15 +19,16 @@ const state = {
   active: false,
   stuckFor: 0,
   reverseFor: 0,
-  /** Backing round in a three-point turn because the route is behind. */
-  backing: false,
-  /** After backing into something, drive forward a while before trying to back again. */
-  noBackingFor: 0,
+  /** Turning round on the spot (1 left, -1 right) because the route is well off to one side or behind; 0 when not. */
+  turning: 0,
 };
 
 const CRUISE = 7;
 const LOOKAHEAD = 2.6;
+const MIN_AIM = 1.5; // never steer for a point closer than this
 const TURNING = 3;
+const TURN_ROUND = 1.2; // rad (about 70°): further off than this, turn round on the spot first…
+const TURNED = 0.35; // …until it's within this (about 20°) of the route
 const INSIDE = 3; // waypoint this far into a room past its doorway
 const DEEP = 6; // where to line up on a doorway's axis before leaving a room
 const SWING = 3; // swing to this far across the hall before turning into a side door
@@ -95,8 +96,7 @@ export function startAutopilot(from: Point): string | null {
   state.active = true;
   state.stuckFor = 0;
   state.reverseFor = 0;
-  state.backing = false;
-  state.noBackingFor = 0;
+  state.turning = 0;
   useGalleryStore.getState().setAutopilotRoom(target.def.id);
   return target.def.id;
 }
@@ -111,6 +111,13 @@ export const autopilotActive = () => state.active;
 
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
+function distanceToSegment(p: Point, a: Point, b: Point): number {
+  const abx = b.x - a.x;
+  const abz = b.z - a.z;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.z - a.z) * abz) / (abx * abx + abz * abz || 1e-6)));
+  return Math.hypot(p.x - (a.x + abx * t), p.z - (a.z + abz * t));
+}
+
 /** Desired speed (m/s, negative = reverse) and steering (-1 right … 1 left) for this step. */
 export function autopilotInput(
   dt: number,
@@ -124,6 +131,18 @@ export function autopilotInput(
   // Follow the route as a line: find the closest point on the current segment (moving on once
   // it's passed), then steer for a point LOOKAHEAD metres further along. This keeps the rover on
   // the doorway axis instead of cutting corners into door posts.
+  // If it has ended up nearer a later leg (cut across where the route swings out and doubles back),
+  // skip ahead to it, or it keeps turning back for the leg it's already passed.
+  let best = state.index;
+  let bestDistance = Infinity;
+  for (let i = state.index; i < Math.min(state.index + 3, path.length - 1); i += 1) {
+    const distance = distanceToSegment(position, path[i], path[i + 1]);
+    if (distance < bestDistance - 0.3) {
+      best = i;
+      bestDistance = distance;
+    }
+  }
+  state.index = best;
   let along = 0;
   while (state.index < path.length - 1) {
     const a = path[state.index];
@@ -140,19 +159,29 @@ export function autopilotInput(
     return { targetSpeed: 0, steer: 0 };
   }
 
-  // Walk LOOKAHEAD metres along the route from the closest point.
-  let remaining = LOOKAHEAD + Math.max(0, along);
-  let target = end;
-  for (let i = state.index; i < path.length - 1; i += 1) {
-    const a = path[i];
-    const b = path[i + 1];
-    const length = Math.hypot(b.x - a.x, b.z - a.z);
-    if (remaining <= length) {
-      const t = remaining / (length || 1e-6);
-      target = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
-      break;
+  // Walk LOOKAHEAD metres along the route from the closest point. Where the route doubles back
+  // (swinging out to line up on a doorway), that point can land almost under the puppy, and
+  // steering for it just spins it round; so keep looking further along until it's at least
+  // MIN_AIM away. (The same as the walking puppy's autopilot.)
+  const pointAlong = (distance: number): Point => {
+    let remaining = distance;
+    for (let i = state.index; i < path.length - 1; i += 1) {
+      const a = path[i];
+      const b = path[i + 1];
+      const length = Math.hypot(b.x - a.x, b.z - a.z);
+      if (remaining <= length) {
+        const t = remaining / (length || 1e-6);
+        return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+      }
+      remaining -= length;
     }
-    remaining -= length;
+    return end;
+  };
+  let reach = LOOKAHEAD + Math.max(0, along);
+  let target = pointAlong(reach);
+  while (target !== end && Math.hypot(target.x - position.x, target.z - position.z) < MIN_AIM) {
+    reach += 0.5;
+    target = pointAlong(reach);
   }
 
   const dx = target.x - position.x;
@@ -163,22 +192,16 @@ export function autopilotInput(
   let targetSpeed = Math.abs(error) > 0.5 ? TURNING : CRUISE;
   targetSpeed = Math.min(targetSpeed, Math.max(0.8, toEnd * 1.2));
 
-  // Route behind us (parked facing the back wall, door behind): rather than a wide forward U-turn
-  // that clips props, back up while turning until it's in front, then carry on. Reversing with
-  // the wheels turned right swings the nose left, hence the flipped sign.
-  state.noBackingFor = Math.max(0, state.noBackingFor - dt);
-  if (Math.abs(error) > 2.1 && state.noBackingFor === 0) state.backing = true;
-  else if (Math.abs(error) < 1.1) state.backing = false;
-  if (state.backing) {
-    state.stuckFor = Math.abs(speed) < 0.3 ? state.stuckFor + dt : 0;
-    if (state.stuckFor > 1.2) {
-      // Backed into something: give up on backing and turn forward instead.
-      state.stuckFor = 0;
-      state.backing = false;
-      state.noBackingFor = 2.5;
-    } else {
-      return { targetSpeed: -2.2, steer: -Math.sign(error) };
-    }
+  // Route well off to the side or behind (parked facing the back wall, or turned round by hand):
+  // stop and turn round on the spot until it's nearly ahead, then carry on (RoverCar spins when
+  // asked for no speed and full steering).
+  // The way round is picked once, so a route right behind (where the error's sign flips across
+  // ±180°) doesn't make it wobble.
+  if (Math.abs(error) > TURN_ROUND) state.turning ||= Math.sign(error) || 1;
+  else if (Math.abs(error) < TURNED) state.turning = 0;
+  if (state.turning) {
+    state.stuckFor = 0;
+    return { targetSpeed: 0, steer: state.turning };
   }
 
   // If it's pushing but not moving (nosed into a wall), back up for a moment while steering away.

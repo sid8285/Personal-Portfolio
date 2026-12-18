@@ -4,12 +4,19 @@ import { stopAutopilot } from "../player/pilot";
 import { touchInput } from "../player/touchInput";
 import { useGalleryStore } from "../store";
 
-// On-screen controls for phones and tablets: a joystick to walk (up = forward, sideways = turn)
-// and big buttons for what E, Tab, M and B do on a keyboard.
+// On-screen controls for phones and tablets: a joystick to walk (up = forward, sideways = turn,
+// down-left or down-right = turn round on the spot, straight down = back up) and big buttons for
+// what E, Tab, M and B do on a keyboard.
 
 const DEAD_ZONE = 0.15;
 /** Within this angle of straight up or down, the puppy goes straight. */
 const STRAIGHT = (8 * Math.PI) / 180;
+/** Pointing lower than sideways turns round on the spot, down to this far from straight down… */
+const TURN_ROUND_TO = (30 * Math.PI) / 180;
+/** …and from there to straight down it blends into backing up. */
+const BACK_UP = (12 * Math.PI) / 180;
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
 
 const Joystick = () => {
   const base = useRef<HTMLDivElement>(null);
@@ -31,18 +38,28 @@ const Joystick = () => {
     // How far the stick is pushed, growing from 0 at the dead zone rather than jumping.
     const reach = Math.min(1, Math.hypot(x, y));
     const push = reach < DEAD_ZONE ? 0 : (reach - DEAD_ZONE) / (1 - DEAD_ZONE);
-    // Its angle from straight up or down: 0 … π/2 (straight sideways).
-    const angle = reach > 0 ? Math.acos(Math.min(1, Math.abs(y) / reach)) : 0;
-    // Throttle: how far up or down the push is.
-    const throttle = reach > 0 ? push * (-y / reach) : 0;
-    // Turning eases in with the angle: a few degrees off straight still goes straight (a thumb is
-    // never exactly vertical), a slight tilt is a slight turn, and it grows smoothly to full at
-    // straight sideways, where a puppy standing still spins on the spot (RoverCar).
-    const tilt = Math.min(1, Math.max(0, (angle - STRAIGHT) / (Math.PI / 2 - STRAIGHT)));
-    const bend = tilt * tilt * (3 - 2 * tilt) * 0.6 + tilt * 0.4; // smooth start, steady middle
+    const side = -Math.sign(x); // 1 left … -1 right, as steering goes
+    let throttle = 0;
+    let steer = 0;
+    if (y <= 0) {
+      // Upper half: walk. Turning eases in with the angle from straight up: a few degrees off
+      // still goes straight (a thumb is never exactly vertical), a slight tilt is a slight turn,
+      // growing smoothly to full at straight sideways, where it turns on the spot (RoverCar).
+      const angle = reach > 0 ? Math.acos(Math.min(1, -y / reach)) : 0; // 0 up … π/2 sideways
+      const tilt = Math.min(1, Math.max(0, (angle - STRAIGHT) / (Math.PI / 2 - STRAIGHT)));
+      throttle = reach > 0 ? push * (-y / reach) : 0;
+      steer = side * push * (smooth(tilt) * 0.6 + tilt * 0.4); // smooth start, steady middle
+    } else {
+      // Lower half: down-left or down-right turns round on the spot that way, at the same pace as
+      // pushing sideways; only near straight down does it back up instead.
+      const fromDown = reach > 0 ? Math.acos(Math.min(1, y / reach)) : 0; // 0 down … π/2 sideways
+      const turn = fromDown <= BACK_UP ? 0 : smooth(Math.min(1, (fromDown - BACK_UP) / (TURN_ROUND_TO - BACK_UP)));
+      throttle = -push * (1 - turn);
+      steer = side * push * turn;
+    }
     touchInput.active = true;
     touchInput.throttle = Math.abs(throttle) < 0.02 ? 0 : throttle;
-    touchInput.steer = -Math.sign(x) * push * bend;
+    touchInput.steer = steer;
     if (touchInput.throttle || touchInput.steer) stopAutopilot();
   };
 
