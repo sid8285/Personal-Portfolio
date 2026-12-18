@@ -8,6 +8,7 @@ import Rover, { GRAVITY } from "./player/Rover";
 import RoverCar from "./player/RoverCar";
 import ChaseCamera from "./player/ChaseCamera";
 import FollowLight from "./FollowLight";
+import ShadowBatcher from "./ShadowBatcher";
 import Building from "./rooms/Building";
 import Exhibits from "./exhibits/Exhibits";
 import RoomThemes from "./props/RoomThemes";
@@ -27,6 +28,8 @@ const DPR: [number, number] = [1, 1.5];
 // Performance test switches, read once (used with ?fps on a real phone): shadows=0 turns shadows
 // off, dpr=<n> sets the drawing resolution, aa=0 turns off edge smoothing.
 const params = new URLSearchParams(window.location.search);
+// Phones combine still objects' shadows (see ShadowBatcher). batch=0 / batch=1 force it off / on.
+const BATCH_SHADOWS = params.has("batch") ? params.get("batch") !== "0" : isTouchDevice();
 const testDpr = Number(params.get("dpr"));
 const DRAW = {
   shadows: params.get("shadows") !== "0",
@@ -58,6 +61,7 @@ const World = () => (
           </Physics>
         </Suspense>
         <ChaseCamera />
+        {BATCH_SHADOWS && <ShadowBatcher />}
         <RoomTracker />
         <SoundDriver />
       </Canvas>
