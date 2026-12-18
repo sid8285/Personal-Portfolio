@@ -20,6 +20,7 @@ import Hud from "./hud/Hud";
 import SoundDriver from "./SoundDriver";
 import FpsMeter, { showFps } from "./hud/FpsMeter";
 import { isTouchDevice } from "./player/touchInput";
+import { playerState } from "./player/playerState";
 
 // Phones and tablets get the live site's car-style puppy; computers the walking one.
 const PlayerRover = isTouchDevice() ? RoverCar : Rover;
@@ -42,7 +43,7 @@ const World = () => (
     <KeyboardControls map={keyboardMap}>
       {/* Tall enough to sit behind the phone browser's bars too, so the view has no empty strips. */}
       <div className="fixed left-0 top-0 h-[100lvh] w-full">
-      <Canvas shadows={DRAW.shadows} flat dpr={DRAW.dpr} gl={{ antialias: DRAW.antialias }} onCreated={(state) => showFps() && Object.assign(window, { __gallery: state })} style={{ touchAction: "none" }} camera={{ fov: 40, near: 0.1, far: 200, position: [0, 8, 16] }}>
+      <Canvas shadows={DRAW.shadows} flat dpr={DRAW.dpr} gl={{ antialias: DRAW.antialias }} onCreated={(state) => showFps() && Object.assign(window, { __gallery: state, __player: playerState })} style={{ touchAction: "none" }} camera={{ fov: 40, near: 0.1, far: 200, position: [0, 8, 16] }}>
         <color attach="background" args={["#232842"]} />
         <fog attach="fog" args={["#232842", 45, 110]} />
 

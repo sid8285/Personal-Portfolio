@@ -1,7 +1,7 @@
 // Phones and tablets: the puppy as it is on the live site, riding a ray-cast car underneath
 // (see Rover for the walking version computers get). Kept as it was because it runs and feels
-// right on phones. Differences from live: the joystick steers by angle (TouchControls), and it can
-// turn on the spot.
+// right on phones. Differences from live: the joystick steers by angle (TouchControls), it can
+// turn on the spot, and it stops when the stick is let go.
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls } from "@react-three/drei";
@@ -65,6 +65,10 @@ const SPIN_RATE = 3; // rad/s at full sideways push: about-turn in about a secon
 const SPIN_BELOW = 2; // m/s: no spin at or above this speed
 const SPIN_THROTTLE = 0.5; // no spin at or above this much throttle
 const SPIN_RESPONSE = 10; // how fast the spin starts and stops
+// Letting go of the stick stops the puppy, like the walking puppy on computers, instead of it
+// rolling on like a car: brakes on, and its speed and any turning drop away quickly.
+const STOP_DECEL = 28; // m/s²: from top speed to a stop in about a quarter of a second
+const STOP_TURN = 12; // how quickly any leftover turning dies away
 
 const WHEELS: { position: [number, number, number]; front: boolean }[] = [
   { position: [WHEEL_X, MOUNT_Y, -WHEEL_Z], front: true },
@@ -193,6 +197,17 @@ const RoverCar = ({ position = [0, 0, 0] }: RoverProps) => {
       const y = Math.abs(spin.current) > Math.abs(w.y) || Math.sign(spin.current) !== Math.sign(w.y) ? spin.current : w.y;
       chassis.setAngvel({ x: w.x, y, z: w.z }, true);
       if (throttle === 0) WHEELS.forEach((_, i) => controller.setWheelBrake(i, BRAKE));
+    }
+
+    // Stick let go (and not walking itself to a room): stop.
+    if (!pilot && !parked && throttle === 0 && steerInput === 0) {
+      WHEELS.forEach((_, i) => controller.setWheelBrake(i, BRAKE));
+      const v = chassis.linvel();
+      const flat = Math.hypot(v.x, v.z);
+      const keep = flat > 1e-3 ? Math.max(0, flat - STOP_DECEL * dt) / flat : 0;
+      const w = chassis.angvel();
+      chassis.setLinvel({ x: v.x * keep, y: v.y, z: v.z * keep }, true);
+      chassis.setAngvel({ x: w.x, y: w.y * Math.exp(-STOP_TURN * dt), z: w.z }, true);
     }
 
     // If the rover ends up on its side or roof for a moment, set it back on its wheels.
